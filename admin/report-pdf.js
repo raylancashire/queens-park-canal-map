@@ -3,6 +3,7 @@ const CanalPDF=(()=>{
 function create(root){
  if(!window.pdfMake)throw Error('PDF library could not load. Refresh and try again.');
  const content=[];
+ let measurementId=0;
  function convert(e){
   if(e.matches('h2,h3,h4'))return {text:e.textContent,style:e.tagName.toLowerCase()};
   if(e.matches('p'))return {text:e.textContent,margin:[0,0,0,7]};
@@ -17,13 +18,18 @@ function create(root){
   let first=true;
   for(const child of e.children){if(child.matches('.measurement-section')){
    const stack=Array.from(child.children,convert).filter(Boolean);
-   // Short sections stay intact; long tables must be allowed to paginate.
-   const rows=Array.from(child.querySelectorAll('tr')).length;
-   content.push({stack,unbreakable:rows<=10,margin:[0,0,0,5]});
+   // Let pdfmake measure the complete section, including wrapped cells.
+   content.push({id:`measurement-${++measurementId}`,stack,margin:[0,0,0,5]});
   }else{const n=convert(child);if(n){if(first){if(!singleSite)n.pageBreak='before';else n.margin=[0,12,0,8];first=false;}content.push(n);}}
   }
  }else{const n=convert(e);if(n)overview.push(n);}}
  content.unshift({stack:overview,fontSize:9});
- return window.pdfMake.createPdf({pageSize:'A4',pageOrientation:'portrait',pageMargins:[34,34,34,38],defaultStyle:{fontSize:9},styles:{h2:{fontSize:19,bold:true,color:'#246348',margin:[0,0,0,10]},h3:{fontSize:16,bold:true,color:'#246348',margin:[0,0,0,8]},h4:{fontSize:12,bold:true,color:'#246348',margin:[0,8,0,5]}},content,footer:(p,n)=>({text:`UrbanWise. London and Queen’s Park Trust · Canal Watch | Page ${p} of ${n}`,alignment:'right',margin:[34,8,34,0],fontSize:8}),pageBreakBefore:(current,following)=>['h3','h4'].includes(current.style)&&following.length===0});
+ return window.pdfMake.createPdf({pageSize:'A4',pageOrientation:'portrait',pageMargins:[34,34,34,38],defaultStyle:{fontSize:9},styles:{h2:{fontSize:19,bold:true,color:'#246348',margin:[0,0,0,10]},h3:{fontSize:16,bold:true,color:'#246348',margin:[0,0,0,8]},h4:{fontSize:12,bold:true,color:'#246348',margin:[0,8,0,5]}},content,footer:(p,n)=>({text:`UrbanWise. London and Queen’s Park Trust · Canal Watch | Page ${p} of ${n}`,alignment:'right',margin:[34,8,34,0],fontSize:8}),pageBreakBefore:(current,following)=>{
+  if(current.id?.startsWith('measurement-') && current.pageNumbers?.length>1){
+   // A section already at the top may be longer than a full page.
+   return (current.startPosition?.top ?? 34)>35;
+  }
+  return ['h3','h4'].includes(current.style)&&following.length===0;
+ }});
 }
 return {create};})();

@@ -41,3 +41,6 @@ Environment Agency is the default. Select Other agency or organisation and enter
 
 ## Single-site layout
 Single-site reports flow directly after the Site Summary without a forced page break, in both PDF and browser print. Multi-site reports retain fresh-page site starts. Report for and Sampling site share the first row on desktop and stack on narrow screens; the custom recipient and actions follow. PDF Higher/Lower labels use plain text to avoid unsupported arrow glyphs.
+
+### Measurement pagination and report attribution
+PDF measurement sections use pdfmake layout positions to request a fresh page when a section spans pages and begins below the page top. Sections longer than a page can continue with repeated table headings. The report attribution uses “by” instead of the first vertical separator; footer unchanged.
