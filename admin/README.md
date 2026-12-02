@@ -37,7 +37,7 @@ A4 portrait PDF overview precedes a forced page break for the first site; later 
 A site summary table follows the overall report summary in the preview and PDF, listing selected sites in public-map order with sample counts and first/latest recorded sample dates. Detailed site reports still begin on new pages. The overview may span pages if necessary.
 
 ## Report recipients and branding
-Environment Agency is the default. Select Other agency or organisation and enter a non-blank name to enable generation. Changing the recipient invalidates the preview and PDF until regenerated. The report heading and PDF footer use UrbanWise. London and Queen’s Park Trust · Canal Watch. CSV remains a data export. Browser print footer support varies.
+Environment Agency is the default. Select Other agency or organisation and enter a non-blank name to enable generation. Changing the recipient invalidates the preview and PDF until regenerated. The report heading and PDF footer use urbanwise. London and Queen’s Park Trust · Canal Watch. CSV remains a data export. Browser print footer support varies.
 
 ## Single-site layout
 Single-site reports flow directly after the Site Summary without a forced page break, in both PDF and browser print. Multi-site reports retain fresh-page site starts. Report for and Sampling site share the first row on desktop and stack on narrow screens; the custom recipient and actions follow. PDF Higher/Lower labels use plain text to avoid unsupported arrow glyphs.
@@ -110,3 +110,14 @@ Both optional panels remain collapsed by default. A collapsed date range panel i
 
 ### Version 34 – Always include sample coverage
 Sample records per site charts are always included in the report and PDF, even when the optional chart measurements panel is collapsed. Measurement comparison and historical charts remain conditional on that panel being expanded and the selected measurements. Date filtering remains conditional on the date range panel being expanded. All-site coverage percentages and selected-site highlighting are unchanged.
+
+
+### Version 35 – PDF running sampling-site header
+Continuation pages show the sampling site name in the reserved top margin. Single-site reports repeat the selected site name; all-sites reports use a preliminary PDF layout to identify the starting page of each site and show All sampling sites on overview continuation pages. The first page retains its report title without a running header. The PDF footer shows version 35. All report data, coverage charts, optional panels and CSV export are unchanged.
+
+
+### Version 36 – report branding
+The report attribution and PDF/browser-print footers now use urbanwise. London, with only the UrbanWise word changed to lowercase. Site headers, report data and chart behaviour are unchanged.
+
+### Version 37 – branding correction
+Report attribution and PDF/browser-print footers use Urbanwise. London (capital U, lowercase wise). No other report behaviour changes.

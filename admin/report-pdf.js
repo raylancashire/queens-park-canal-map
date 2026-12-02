@@ -1,8 +1,9 @@
 'use strict';
 const CanalPDF=(()=>{
-function create(root){
+async function create(root){
  if(!window.pdfMake)throw Error('PDF library could not load. Refresh and try again.');
  const content=[];
+ const siteHeadings=[];
  let measurementId=0;
  function convert(e){
   if(e.matches('.comparison-section')){if(root.dataset.reportScope==='single'||root.querySelectorAll('.site').length===1)return null;const parts=Array.from(e.children).map(convert).filter(Boolean);return {id:`comparison-${++measurementId}`,stack:parts,margin:[0,0,0,5]};}
@@ -23,16 +24,38 @@ function create(root){
    // Let pdfmake measure the complete section, including wrapped cells.
    content.push({id:`measurement-${++measurementId}`,stack,margin:[0,0,0,5]});
    for(const chart of child.querySelectorAll(':scope > .report-chart'))content.push(convert(chart));
-  }else{const n=convert(child);if(n){if(first){if(!singleSite)n.pageBreak='before';else n.margin=[0,12,0,8];first=false;}content.push(n);}}
+  }else{const n=convert(child);if(n){if(first){if(!singleSite)n.pageBreak='before';else n.margin=[0,12,0,8];siteHeadings.push(n);first=false;}content.push(n);}}
   }
  }else{const n=convert(e);if(n)overview.push(n);}}
  content.unshift(...overview);
- return window.pdfMake.createPdf({pageSize:'A4',pageOrientation:'portrait',pageMargins:[34,34,34,38],defaultStyle:{fontSize:9},styles:{h2:{fontSize:19,bold:true,color:'#246348',margin:[0,0,0,10]},h3:{fontSize:16,bold:true,color:'#246348',margin:[0,0,0,8]},h4:{fontSize:12,bold:true,color:'#246348',margin:[0,8,0,5]}},content,footer:(p,n)=>({text:`UrbanWise. London and Queen’s Park Trust · Canal Watch | v34 | Page ${p} of ${n}`,alignment:'right',margin:[34,8,34,0],fontSize:8}),pageBreakBefore:(current,following)=>{
+ const definition={pageSize:'A4',pageOrientation:'portrait',pageMargins:[34,44,34,38],defaultStyle:{fontSize:9},styles:{h2:{fontSize:19,bold:true,color:'#246348',margin:[0,0,0,10]},h3:{fontSize:16,bold:true,color:'#246348',margin:[0,0,0,8]},h4:{fontSize:12,bold:true,color:'#246348',margin:[0,8,0,5]}},content,footer:(p,n)=>({text:`Urbanwise. London and Queen’s Park Trust · Canal Watch | v37 | Page ${p} of ${n}`,alignment:'right',margin:[34,8,34,0],fontSize:8}),pageBreakBefore:(current,following)=>{
   if((current.id?.startsWith('measurement-')||current.id?.startsWith('comparison-')) && current.pageNumbers?.length>1){
    // A section already at the top may be longer than a full page.
-   return (current.startPosition?.top ?? 34)>35;
+   return (current.startPosition?.top ?? 44)>45;
   }
   return ['h3','h4'].includes(current.style)&&following.length===0;
- }});
+ }};
+ // The first layout pass finds the actual starting pages after page breaks.
+ // Headers occupy the same reserved margin in both passes, so they do not
+ // change the body pagination. Use fresh content for the final PDF.
+ const headerFor=name=>({text:name,alignment:'left',fontSize:9,bold:true,color:'#246348',margin:[34,16,34,0]});
+ if(siteHeadings.length===1){
+  const name=siteHeadings[0].text;
+  definition.header=p=>p>1?headerFor(name):null;
+ }else if(siteHeadings.length>1){
+  const headingIndices=siteHeadings.map(n=>content.indexOf(n));
+  const probe={...definition,content:JSON.parse(JSON.stringify(content))};
+  await new Promise(resolve=>window.pdfMake.createPdf(probe).getBuffer(resolve));
+  const starts=headingIndices.map(i=>({name:content[i].text,page:Math.min(...(probe.content[i].positions||[]).map(pos=>pos.pageNumber).filter(Number.isFinite))}));
+  // If the layout engine does not expose final positions, do not risk
+  // labelling a page with the wrong sampling site.
+  if(starts.some(s=>!Number.isFinite(s.page)))throw Error('Could not determine sampling-site page headers.');
+  definition.header=p=>{
+   if(p===1)return null;
+   const active=starts.filter(s=>s.page<=p).at(-1);
+   return headerFor(active?active.name:'All sampling sites');
+  };
+ }
+ return window.pdfMake.createPdf(definition);
 }
 return {create};})();
