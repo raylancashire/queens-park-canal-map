@@ -24,6 +24,7 @@ $('admin-back').onclick=()=>showAdminModule('home');
 
 function clearAdminList(){
  ++adminRequest;
+ $('admin-invite-panel').open=false; $('admin-invite-form').reset(); $('admin-invite-status').textContent='';
  $('admin-list-content').hidden=true;
  $('admin-list-rows').replaceChildren();
  $('admin-list-status').textContent='';
@@ -53,6 +54,27 @@ async function loadAdminList(){
  }catch(e){if(current()){$('admin-list-status').textContent=e.message;}}
 }
 $('admin-refresh').onclick=loadAdminList;
+let invitationBusy=false;
+$('invite-cancel').onclick=()=>{$('admin-invite-form').reset();$('admin-invite-panel').open=false;};
+$('admin-invite-form').onsubmit=async e=>{
+ e.preventDefault();
+ if(invitationBusy||!allowed||adminRole!=='super_admin'||$('admin-administrators').hidden||$('admin-list-content').hidden||!e.target.reportValidity())return;
+ const email=$('invite-email').value.trim(),display_name=$('invite-name').value.trim(),role=$('invite-role').value;
+ if(!display_name||!email||!['admin','super_admin'].includes(role))return;
+ if(!window.confirm('Send an administrator invitation to '+email+' with role '+role+'?'))return;
+ const ticket=adminRequest, sessionGeneration=generation;
+ const current=()=>ticket===adminRequest&&generation===sessionGeneration&&allowed&&adminRole==='super_admin'&&!$('admin-administrators').hidden;
+ invitationBusy=true;$('invite-send').disabled=true;$('admin-invite-status').textContent='Sending invitation…';
+ try{
+  const {data,error}=await client.functions.invoke('manage-canal-watch-admins',{body:{action:'invite',email,display_name,role}});
+  if(!current())return;
+  if(error){let message='Invitation outcome uncertain. Check Supabase Authentication and administrator records before retrying.';try{const body=await error.context?.json();if(typeof body?.error==='string')message=body.error;}catch{}throw Error(message);}
+  if(!data?.success)throw Error('Unexpected response. Check Supabase before retrying.');
+  await loadAdminList();
+  if(generation===sessionGeneration&&allowed&&adminRole==='super_admin'&&!$('admin-administrators').hidden)$('admin-invite-status').textContent='Invitation sent. The recipient can use Forgotten your password? to set a password after accepting the invitation.';
+ }catch(e){if(current())$('admin-invite-status').textContent=e.message+' Check existing accounts before retrying.';}
+ finally{invitationBusy=false;$('invite-send').disabled=false;}
+};
 
 function settingsKey(){return activeUser?'canal-watch-report-settings:'+activeUser:null;}
 function saveSettings(){const key=settingsKey();if(!allowed||!key)return;try{sessionStorage.setItem(key,JSON.stringify({site:$('site').value,agency:$('agency').value,custom:$('custom-agency').value,from:$('date-from').value,to:$('date-to').value,datesOpen:$('report-period-panel').open,chartsOpen:$('chart-options-panel').open,metrics:[...document.querySelectorAll('[name="chart-metric"]:checked')].map(e=>e.value)}));}catch(e){/* Storage may be disabled. */}}
