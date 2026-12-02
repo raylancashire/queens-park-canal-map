@@ -32,3 +32,9 @@ The PDF generator explicitly uses A4 portrait; the browser print stylesheet also
 
 ### Summary and selection update
 A4 portrait PDF overview precedes a forced page break for the first site; later sites also start on new pages. Site labels use the public map’s prefix removal, whitespace normalisation and alphabetical display order. Counts reflect selected CSV records; no date filter is currently available. Generate is disabled after success until the site changes; PDF and CSV remain available.
+
+### Site summary overview
+A site summary table follows the overall report summary in the preview and PDF, listing selected sites in public-map order with sample counts and first/latest recorded sample dates. Detailed site reports still begin on new pages. The overview may span pages if necessary.
+
+## Report recipients and branding
+Environment Agency is the default. Select Other agency or organisation and enter a non-blank name to enable generation. Changing the recipient invalidates the preview and PDF until regenerated. The report heading and PDF footer use UrbanWise. London and Queen’s Park Trust · Canal Watch. CSV remains a data export. Browser print footer support varies.
