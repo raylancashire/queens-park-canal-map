@@ -5,6 +5,7 @@ function create(root){
  const content=[];
  let measurementId=0;
  function convert(e){
+  if(e.matches('.report-chart'))return {unbreakable:true,stack:[{text:e.querySelector('h4').textContent,style:'h4'},{svg:new XMLSerializer().serializeToString(e.querySelector('svg')),width:500},{text:e.querySelector('p').textContent,fontSize:8,margin:[0,4,0,0]}],margin:[0,0,0,10]};
   if(e.matches('h2,h3,h4'))return {text:e.textContent,style:e.tagName.toLowerCase()};
   if(e.matches('p'))return {text:e.textContent,margin:[0,0,0,7]};
   if(e.matches('.table-wrap')){

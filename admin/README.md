@@ -44,3 +44,9 @@ Single-site reports flow directly after the Site Summary without a forced page b
 
 ### Measurement pagination and report attribution
 PDF measurement sections use pdfmake layout positions to request a fresh page when a section spans pages and begins below the page top. Sections longer than a page can continue with repeated table headings. The report attribution uses “by” instead of the first vertical separator; footer unchanged.
+
+## Optional report charts (2 December 2026)
+
+The Chart Options fieldset offers sample-record counts, latest valid dated site comparisons, and individual site histories. Select measurement types individually or use Select all / Clear. Chart categories default to off, preserving the previous report unless enabled. Changing any chart setting requires regenerating the report. The selected sampling site applies to every chart; the current report uses the full available history (no date-range control). Charts use inline SVG and appear in the PDF through pdfmake; no new external library is required. Numeric plots show measured values, banded plots use ordered source categories (not numeric midpoints), and coliform plots show negative/positive detection. Oxygen saturation uses the existing calculation and validity limits. Missing or invalid observations are omitted; dated plots use actual calendar spacing and do not interpolate. Latest site comparisons may involve different sampling dates. CSV export is unchanged.
+
+Deploy all seven files together in the existing admin folder.

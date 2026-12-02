@@ -32,3 +32,5 @@
 .report-actions{display:flex;flex-wrap:wrap;gap:12px}
 @media(max-width:600px){.report-selection{grid-template-columns:minmax(0,1fr)}}
 @media print{#report .site:first-of-type:last-of-type{break-before:auto;page-break-before:auto;margin-top:12px}}
+
+#chart-options{border:1px solid #ccd9d0;border-radius:8px;padding:12px;min-width:0}#chart-options legend{font-weight:700}.chart-checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px}.chart-checks label{display:flex;flex-direction:row;align-items:center;gap:8px}.chart-checks input{margin:0;accent-color:#246348}.chart-buttons{margin-bottom:12px}.chart-buttons button{font-size:14px;padding:5px 10px}.report-chart{margin:16px 0;break-inside:avoid;page-break-inside:avoid}.report-chart svg{display:block;width:100%;max-width:520px;height:auto}.report-chart p{font-size:12px;color:#58685e}
