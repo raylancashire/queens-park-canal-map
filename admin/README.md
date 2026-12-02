@@ -143,3 +143,6 @@ Authorised users land on a responsive six-tile dashboard. Water-quality reports 
 
 ### Version 43 - Public Canal Watch link
 The dashboard tile and header public link now lead to https://www.queensparktrust.org/what-we-do/canal-watch rather than the standalone map. Other functionality is unchanged.
+
+### Version 44 — read-only administrator integration
+The Administrators module retrieves accounts using the deployed manage-canal-watch-admins Edge Function with action=list and the signed-in session. The interface checks the role for display; the function must independently verify identity and active super_admin status. No invitations, edits or deactivation controls are enabled yet. Lists are cleared on navigation, sign-out and access changes. Verify with the existing super administrator, then with an ordinary account before enabling invitations. No SQL changes or server secrets are included.
