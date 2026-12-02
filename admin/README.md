@@ -96,3 +96,7 @@ A single-site report omits the redundant overall measurement summary table and t
 
 ### Version 30 – single-site report verification
 Explicit report scope is recorded on the report element. Single-site reports omit distribution comparisons in the chart renderer and PDF exporter; the coverage chart and dated trends remain. The administration page and PDF footer show version 30. All local asset cache keys have been refreshed.
+
+
+### Version 31 – dissolved oxygen and temperature overlay
+The dated dissolved oxygen and estimated oxygen saturation charts now overlay paired water temperature on a secondary right-hand axis. The primary oxygen or saturation series remains solid green; water temperature is shown as a dashed blue line with blue sample dots and tooltips. This avoids adding extra pages while making the oxygen–temperature relationship easier to interpret. The overlay appears only where dated temperature values are available. Cross-site comparison charts, CSV export, report scope, percentages and date filtering are unchanged.
