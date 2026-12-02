@@ -74,3 +74,7 @@ The three chart-category checkboxes have been removed: sample counts, latest sit
 
 ### Collapsible reporting period (version 24)
 The optional report date range is collapsed by default, matching the chart measurement panel. Expanding or collapsing does not change selected dates or regenerate the report. Leave both bounds blank for all available dates; use All dates to clear the bounds. Existing inclusive date filtering, compact field widths, charts, PDF and CSV behaviour are unchanged.
+
+
+### Version 25 – Sample coverage and all results
+Vertical coverage charts show counts and percentages of all sample records in the selected period, across all known CSV sites (including zero counts), highlighting the current site. Comparison charts now use every valid result, not latest-only. Identical values are grouped with counts and dated tooltips. Historical charts remain dated; site-specific tables and CSV remain site-filtered.
