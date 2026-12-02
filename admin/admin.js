@@ -3,12 +3,22 @@ const $=id=>document.getElementById(id);
 const client=window.supabase?.createClient('https://jjepxsrvqcwprjwcxekj.supabase.co','sb_publishable_zhLETs1BxtRGVUVpG_o2UA_jdjmraIS',{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 let recovering=false;
 let generation=0,allowed=false,records=[],activeUser=null,checkingUser=null;
-function lock(){activeUser=null;checkingUser=null;allowed=false;records=[];$('dashboard').hidden=true;$('report').replaceChildren();$('site').replaceChildren(new Option('All sites',''));for(const id of ['generate','csv','pdf','pdf-download'])$(id).disabled=true;}
+function lock(){showAdminModule('home');activeUser=null;checkingUser=null;allowed=false;records=[];$('dashboard').hidden=true;$('report').replaceChildren();$('site').replaceChildren(new Option('All sites',''));for(const id of ['generate','csv','pdf','pdf-download'])$(id).disabled=true;}
 async function check(){if(recovering)return;const ticket=++generation;lock();$('login').hidden=true;$('logout').hidden=true;$('status').textContent='Checking access…';try{const {data,error}=await client.auth.getUser();if(ticket!==generation)return;if(error||!data.user){$('login').hidden=false;$('status').textContent='Sign in with your authorised email address.';return;}$('logout').hidden=false;const result=await client.from('canal_watch_admins').select('display_name,active').eq('user_id',data.user.id).eq('active',true).maybeSingle();if(ticket!==generation)return;if(result.error)throw result.error;if(!result.data){$('status').textContent='This account is not authorised for Canal Watch administration.';return;}allowed=true;$('dashboard').hidden=false;$('status').textContent='Signed in: '+result.data.display_name;const response=await fetch('../freshwater.csv',{cache:'no-store'});if(!response.ok)throw Error('CSV HTTP '+response.status);const loaded=CanalReport.parse(await response.text());if(ticket!==generation||!allowed)return;records=loaded;activeUser=data.user.id;for(const site of CanalReport.sitesFor(records))$('site').add(new Option(site,site));restoreSettings();resetReport();}catch(e){if(ticket===generation)$('status').textContent='Unable to complete setup: '+e.message;}}
 $('login').addEventListener('submit',async e=>{e.preventDefault();const button=e.target.querySelector('button');button.disabled=true;try{const {error}=await client.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)$('status').textContent=error.message;else{$('password').value='';await check();}}catch(e){$('status').textContent=e.message;}finally{button.disabled=false;}});
 $('reset').onclick=async()=>{if(!$('email').reportValidity())return;const button=$('reset');button.disabled=true;try{const {error}=await client.auth.resetPasswordForEmail($('email').value.trim(),{redirectTo:'https://raylancashire.github.io/queens-park-canal-map/admin/'});$('status').textContent=error?error.message:'If eligible, check your email for the password setup link.';}catch(e){$('status').textContent=e.message;}finally{button.disabled=false;}};
 $('recovery').onsubmit=async e=>{e.preventDefault();const button=e.target.querySelector('button');button.disabled=true;try{const {error}=await client.auth.updateUser({password:$('new-password').value});if(error)throw error;$('new-password').value='';$('recovery').hidden=true;recovering=false;await check();}catch(e){$('status').textContent=e.message;}finally{button.disabled=false;}};
 $('logout').onclick=async()=>{try{const key=settingsKey();if(key)sessionStorage.removeItem(key);}catch(e){}++generation;lock();const {error}=await client.auth.signOut();if(error){$('status').textContent=error.message;return;}await check();};
+
+function showAdminModule(name){
+ const valid=['home','reports','inventory','quality','archive','administrators'];
+ if(!valid.includes(name))name='home';
+ if(name!=='home'&&!allowed)return;
+ for(const id of valid)$('admin-'+id).hidden=id!==name;
+ $('admin-back').hidden=name==='home';
+}
+for(const tile of document.querySelectorAll('[data-admin-target]'))tile.addEventListener('click',()=>showAdminModule(tile.dataset.adminTarget));
+$('admin-back').onclick=()=>showAdminModule('home');
 
 function settingsKey(){return activeUser?'canal-watch-report-settings:'+activeUser:null;}
 function saveSettings(){const key=settingsKey();if(!allowed||!key)return;try{sessionStorage.setItem(key,JSON.stringify({site:$('site').value,agency:$('agency').value,custom:$('custom-agency').value,from:$('date-from').value,to:$('date-to').value,datesOpen:$('report-period-panel').open,chartsOpen:$('chart-options-panel').open,metrics:[...document.querySelectorAll('[name="chart-metric"]:checked')].map(e=>e.value)}));}catch(e){/* Storage may be disabled. */}}

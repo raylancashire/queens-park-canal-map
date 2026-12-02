@@ -136,3 +136,6 @@ Running sampling-site headers and PDF footers are right-aligned and black. The P
 
 ### Version 41 – Site header prefix
 PDF running headers now start with `Site: `, including the all-sites summary label. Right alignment, black text, first-page behaviour and footer remain unchanged.
+
+### Version 42 – Administration dashboard
+Authorised users land on a responsive six-tile dashboard. Water-quality reports opens the existing report generator; returning to the dashboard does not clear generated reports or controls. Public Canal Watch links to the public map. Inventory, data quality, archive and administrators have separate informational sections; no new database tables, permissions, invitations or storage have been implemented. Existing Supabase access checks apply to the whole dashboard. The layout uses existing light green branding.

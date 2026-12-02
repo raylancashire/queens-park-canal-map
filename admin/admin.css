@@ -57,3 +57,6 @@
 #report-period-panel>summary{cursor:pointer;font-weight:700;color:#246348}#report-period-panel>summary:focus-visible{outline:2px solid #246348;outline-offset:4px}#report-period-panel .report-period-fields{margin-top:12px}
 
 .comparison-section{break-inside:avoid;page-break-inside:avoid;margin-bottom:12px}
+
+/* Administration centre navigation (version 42). */
+.admin-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:20px}.admin-tile{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:9px;padding:20px;border:1px solid #ccd9d0;border-radius:12px;background:#fff;color:#19382a;text-decoration:none;min-height:150px;line-height:1.45}.admin-tile:hover,.admin-tile:focus-visible{background:#edf4ef;border-color:#246348}.admin-tile strong{font-size:19px}.admin-tile small{color:#58685e}.tile-icon{color:#246348;font-size:26px;line-height:1}.admin-module{margin-top:20px}#admin-back{background:white;color:#246348}#admin-home>p{color:#58685e}@media(max-width:600px){.admin-grid{grid-template-columns:1fr}.admin-tile{min-height:0}}@media print{#admin-home,#admin-back,#admin-inventory,#admin-quality,#admin-archive,#admin-administrators,#admin-reports>h2,#admin-reports>p{display:none!important}}
