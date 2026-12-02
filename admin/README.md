@@ -125,3 +125,6 @@ Report attribution and PDF/browser-print footers use Urbanwise. London (capital 
 
 ### Version 38 – dated PDF filename
 PDF metadata title and the Download PDF button use Canal Watch Report DD-MM-YYYY.pdf (without the extension in the metadata title), using the London date when the report was generated. View PDF remains available; browser PDF viewer save names may vary. Existing report content and filters are unchanged.
+
+### Version 39 – report settings retained after PDF preview
+Repeated Supabase SIGNED_IN events for the same authorised user revalidate access without clearing the generated report or rebuilding the site selector. Report preferences are saved per authorised account in session storage for reloads in the same tab; explicit sign-out removes those preferences. A full reload restores controls but requires report regeneration. PDF preview and download are unchanged.
