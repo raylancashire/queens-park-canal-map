@@ -14,3 +14,6 @@ Categories with no recorded values show a short message instead of a history tab
 
 ### PDF and print pagination
 Use Save PDF / Print after generating a report. On macOS choose PDF > Save as PDF in the print dialog, then open the saved PDF in Preview to print. A4 landscape is requested by CSS; confirm paper size and orientation in the dialog. Each site starts on a new page after the report introduction. Measurement sections stay together where they fit; oversized sections may span pages, with repeated table headers and unsplit rows where supported. Page numbering uses CSS page margin boxes where supported; otherwise enable browser print headers/footers if needed. PDF creation uses the browser print engine, not a separate PDF library.
+
+### Direct PDF download and printing
+Generate the report, then choose Download PDF or Print PDF. Both use the same A4 landscape PDF definition, generated locally in the browser using pinned pdfmake and its fonts from jsDelivr. Short measurement sections (up to ten table rows) are kept together; longer sections can span pages with repeated headers and intact rows. Each site starts on a new page. The browser print viewer may require pop-ups to be allowed. If the CDN is unavailable, PDF generation reports an error; the HTML report and CSV remain available.

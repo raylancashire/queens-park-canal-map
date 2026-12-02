@@ -1,0 +1,26 @@
+'use strict';
+const CanalPDF=(()=>{
+function create(root){
+ if(!window.pdfMake)throw Error('PDF library could not load. Refresh and try again.');
+ const content=[];
+ function convert(e){
+  if(e.matches('h2,h3,h4'))return {text:e.textContent,style:e.tagName.toLowerCase()};
+  if(e.matches('p'))return {text:e.textContent,margin:[0,0,0,7]};
+  if(e.matches('.table-wrap')){
+   const t=e.querySelector('table');return {table:{headerRows:1,dontBreakRows:true,keepWithHeaderRows:1,widths:Array.from(t.rows[0].cells,()=>'*'),body:Array.from(t.rows,r=>Array.from(r.cells,c=>({text:c.textContent, bold:c.tagName==='TH',fillColor:c.tagName==='TH'?'#eaf2ed':undefined,color:c.classList.contains('better')?'#17643c':c.classList.contains('worse')?'#a32626':'#222222'})))},layout:'lightHorizontalLines',margin:[0,0,0,8]};
+  }
+  return null;
+ }
+ for(const e of root.children){if(e.matches('.site')){
+  let first=true;
+  for(const child of e.children){if(child.matches('.measurement-section')){
+   const stack=Array.from(child.children,convert).filter(Boolean);
+   // Short sections stay intact; long tables must be allowed to paginate.
+   const rows=Array.from(child.querySelectorAll('tr')).length;
+   content.push({stack,unbreakable:rows<=10,margin:[0,0,0,5]});
+  }else{const n=convert(child);if(n){if(first){n.pageBreak='before';first=false;}content.push(n);}}
+  }
+ }else{const n=convert(e);if(n)content.push(n);}}
+ return window.pdfMake.createPdf({pageSize:'A4',pageOrientation:'landscape',pageMargins:[34,34,34,38],defaultStyle:{fontSize:9},styles:{h2:{fontSize:19,bold:true,color:'#246348',margin:[0,0,0,10]},h3:{fontSize:16,bold:true,color:'#246348',margin:[0,0,0,8]},h4:{fontSize:12,bold:true,color:'#246348',margin:[0,8,0,5]}},content,footer:(p,n)=>({text:`Canal Watch | Page ${p} of ${n}`,alignment:'right',margin:[34,8,34,0],fontSize:8}),pageBreakBefore:(current,following)=>current.style==='h4'&&following.length===0});
+}
+return {create};})();
