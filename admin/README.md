@@ -13,7 +13,16 @@ The dissolved oxygen detail section now repeats the saturation summary (valid co
 Categories with no recorded values show a short message instead of a history table. Unrecognised non-empty values remain visible for review. Zero is a valid result where supported by the existing parameter parser. Oxygen saturation without valid paired measurements shows a short availability message. CSV export is unchanged.
 
 ### PDF and print pagination
-Use Save PDF / Print after generating a report. On macOS choose PDF > Save as PDF in the print dialog, then open the saved PDF in Preview to print. A4 landscape is requested by CSS; confirm paper size and orientation in the dialog. Each site starts on a new page after the report introduction. Measurement sections stay together where they fit; oversized sections may span pages, with repeated table headers and unsplit rows where supported. Page numbering uses CSS page margin boxes where supported; otherwise enable browser print headers/footers if needed. PDF creation uses the browser print engine, not a separate PDF library.
+Use Save PDF / Print after generating a report. On macOS choose PDF > Save as PDF in the print dialog, then open the saved PDF in Preview to print. A4 portrait is requested by CSS; confirm paper size and orientation in the dialog. Each site starts on a new page after the report introduction. Measurement sections stay together where they fit; oversized sections may span pages, with repeated table headers and unsplit rows where supported. Page numbering uses CSS page margin boxes where supported; otherwise enable browser print headers/footers if needed. PDF creation uses the browser print engine, not a separate PDF library.
 
 ### Direct PDF download and printing
-Generate the report, then choose Download PDF or Print PDF. Both use the same A4 landscape PDF definition, generated locally in the browser using pinned pdfmake and its fonts from jsDelivr. Short measurement sections (up to ten table rows) are kept together; longer sections can span pages with repeated headers and intact rows. Each site starts on a new page. The browser print viewer may require pop-ups to be allowed. If the CDN is unavailable, PDF generation reports an error; the HTML report and CSV remain available.
+Generate the report, then choose Download PDF or Print PDF. Both use the same A4 portrait PDF definition, generated locally in the browser using pinned pdfmake and its fonts from jsDelivr. Short measurement sections (up to ten table rows) are kept together; longer sections can span pages with repeated headers and intact rows. Each site starts on a new page. The browser print viewer may require pop-ups to be allowed. If the CDN is unavailable, PDF generation reports an error; the HTML report and CSV remain available.
+
+### Portrait layout update
+Direct PDF download and printing now use A4 portrait, with adjusted table column widths. Browser print CSS also requests portrait. Existing pagination rules are unchanged.
+
+### Overall summary page
+The report now opens with a pooled summary of selected records, including site count, recorded date range and valid counts and means/median bands (including calculated oxygen saturation). Pooled results are record-weighted, not site-weighted. No cross-site direction is calculated. Existing individual site summaries and histories remain intact and start on fresh pages in PDF and browser print.
+
+## PDF preview update
+Generate report, then select **View PDF**. The PDF opens in a new tab; use the browser PDF viewer to print or save it. Allow pop-ups if blocked. The existing portrait layout and summary-first pagination are unchanged. This replaces the separate Print PDF and Download PDF buttons.
