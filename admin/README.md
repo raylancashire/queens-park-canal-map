@@ -11,3 +11,6 @@ The dissolved oxygen detail section now repeats the saturation summary (valid co
 
 ### Compact empty categories (2 December 2026)
 Categories with no recorded values show a short message instead of a history table. Unrecognised non-empty values remain visible for review. Zero is a valid result where supported by the existing parameter parser. Oxygen saturation without valid paired measurements shows a short availability message. CSV export is unchanged.
+
+### PDF and print pagination
+Use Save PDF / Print after generating a report. On macOS choose PDF > Save as PDF in the print dialog, then open the saved PDF in Preview to print. A4 landscape is requested by CSS; confirm paper size and orientation in the dialog. Each site starts on a new page after the report introduction. Measurement sections stay together where they fit; oversized sections may span pages, with repeated table headers and unsplit rows where supported. Page numbering uses CSS page margin boxes where supported; otherwise enable browser print headers/footers if needed. PDF creation uses the browser print engine, not a separate PDF library.

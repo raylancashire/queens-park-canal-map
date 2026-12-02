@@ -1,1 +1,19 @@
 *{box-sizing:border-box}body{margin:0;background:#f2f6f3;color:#19382a;font:16px system-ui,sans-serif}header,main{max-width:1200px;margin:auto;padding:24px}header{border-bottom:1px solid #b8c9bf}h1,h2,h3{margin:0 0 12px}a{color:#246348}form,section{background:white;border:1px solid #ccd9d0;border-radius:12px;padding:20px;margin:16px 0}label{display:flex;flex-direction:column;gap:6px}input,select,button{font:inherit;padding:9px 12px;border:1px solid #9ab3a3;border-radius:7px}button{background:#246348;color:white;cursor:pointer}button:disabled{opacity:.5;cursor:default}.controls{display:flex;flex-wrap:wrap;gap:12px;align-items:end}.controls select{max-width:100%}#report{margin-top:24px}.site{margin:24px 0;border-top:2px solid #246348;padding-top:16px}.table-wrap{overflow:auto;margin-bottom:20px}table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:8px;border-bottom:1px solid #dce5df;vertical-align:top}th{background:#edf4ef}.better{color:#17643c}.worse{color:#a32626}aside{margin-top:24px;color:#58685e}[hidden]{display:none!important}@page{size:A4 landscape;margin:12mm}@media print{body{background:white;color:#111;font-size:11pt}header,#status,#login,#logout,.controls,#report-status,aside,#dashboard>h2,#dashboard>p{display:none!important}main,section{margin:0;padding:0;border:0;max-width:none}#report{margin:0}.site{break-before:page}.site:first-of-type{break-before:auto}tr{break-inside:avoid}thead{display:table-header-group}h3,h4{break-after:avoid}.table-wrap{overflow:visible}th,td{padding:5px;font-size:10pt}}
+
+/* Keep each measurement together in print; oversized blocks may fragment naturally. */
+@media print{
+  #recovery{display:none!important}
+  #dashboard{display:block;border-radius:0}
+  #dashboard[hidden]{display:none!important}
+  .site{break-before:page;page-break-before:always;border-radius:0;margin:0;padding:0}
+  .site:first-of-type{break-before:page;page-break-before:always}
+  .measurement-section{break-inside:avoid;page-break-inside:avoid;margin:0 0 12px}
+  .measurement-section h4{margin:12px 0 6px;break-after:avoid;page-break-after:avoid}
+  .table-wrap{overflow:visible;margin-bottom:10px}
+  table{break-inside:auto}
+  thead{display:table-header-group;break-inside:avoid}
+  tr{break-inside:avoid;page-break-inside:avoid}
+  h3,h4{break-after:avoid;page-break-after:avoid}
+  body{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+@page{ @bottom-right{content:"Page " counter(page) " of " counter(pages);font-size:9pt;color:#555} }
