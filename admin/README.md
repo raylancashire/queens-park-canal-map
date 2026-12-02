@@ -29,3 +29,6 @@ Generate report, then select **View PDF**. The PDF opens in a new tab; use the b
 
 ### Portrait PDF refresh
 The PDF generator explicitly uses A4 portrait; the browser print stylesheet also specifies A4 portrait. Updated asset URLs force a fresh load of both files. View PDF remains the combined preview, download and print entry point.
+
+### Summary and selection update
+A4 portrait PDF overview precedes a forced page break for the first site; later sites also start on new pages. Site labels use the public map’s prefix removal, whitespace normalisation and alphabetical display order. Counts reflect selected CSV records; no date filter is currently available. Generate is disabled after success until the site changes; PDF and CSV remain available.

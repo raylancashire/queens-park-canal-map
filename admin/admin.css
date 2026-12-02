@@ -19,3 +19,6 @@
 @page{ @bottom-right{content:"Page " counter(page) " of " counter(pages);font-size:9pt;color:#555} }
 
 @media print{table{table-layout:fixed}th,td{overflow-wrap:anywhere;font-size:9pt}}
+
+#generate:disabled{background:#d9dfdb;color:#56645b;border-color:#c5cec8;opacity:1}
+@media print{#report .site:first-of-type{break-before:page;page-break-before:always}}
