@@ -100,3 +100,10 @@ Explicit report scope is recorded on the report element. Single-site reports omi
 
 ### Version 31 – dissolved oxygen and temperature overlay
 The dated dissolved oxygen and estimated oxygen saturation charts now overlay paired water temperature on a secondary right-hand axis. The primary oxygen or saturation series remains solid green; water temperature is shown as a dashed blue line with blue sample dots and tooltips. This avoids adding extra pages while making the oxygen–temperature relationship easier to interpret. The overlay appears only where dated temperature values are available. Cross-site comparison charts, CSV export, report scope, percentages and date filtering are unchanged.
+
+### Version 32 – Default chart measurements
+Nitrate, phosphate and turbidity are the only measurement charts selected by default. All other measurement charts remain available through the optional chart controls. Sample coverage charts remain automatic. Report tables, CSV, site/date filters and oxygen-temperature overlays are unchanged. The page and PDF footer identify version 32.
+
+
+### Version 33 – Expanded panels activate optional report features
+Both optional panels remain collapsed by default. A collapsed date range panel ignores its stored date values (including invalid ranges); all dates for the selected site or sites are included in the report, PDF and CSV. An expanded date panel applies inclusive date bounds as before. A collapsed chart measurements panel disables every chart, including sample coverage; expanding it activates the existing chart options, with nitrate, phosphate and turbidity selected initially. Closing either panel preserves its inputs for reopening. Opening or closing either panel invalidates the generated preview and disables exports until a new report is generated. Report tables and site selection remain unchanged. The page and PDF footer identify version 33.

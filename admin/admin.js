@@ -10,8 +10,8 @@ $('reset').onclick=async()=>{if(!$('email').reportValidity())return;const button
 $('recovery').onsubmit=async e=>{e.preventDefault();const button=e.target.querySelector('button');button.disabled=true;try{const {error}=await client.auth.updateUser({password:$('new-password').value});if(error)throw error;$('new-password').value='';$('recovery').hidden=true;recovering=false;await check();}catch(e){$('status').textContent=e.message;}finally{button.disabled=false;}};
 $('logout').onclick=async()=>{++generation;lock();const {error}=await client.auth.signOut();if(error){$('status').textContent=error.message;return;}await check();};
 function siteRecords(){return records.filter(r=>!$('site').value||r.site===$('site').value);}
-function period(){return {from:$('date-from').value,to:$('date-to').value};}
-function periodValid(){const {from,to}=period();return $('date-from').validity.valid&&$('date-to').validity.valid&&(!from||!to||from<=to);}
+function period(){return $('report-period-panel').open?{from:$('date-from').value,to:$('date-to').value}:{from:'',to:''};}
+function periodValid(){if(!$('report-period-panel').open)return true;const {from,to}=period();return $('date-from').validity.valid&&$('date-to').validity.valid&&(!from||!to||from<=to);}
 function selected(){const {from,to}=period();return periodValid()?CanalReport.filterPeriod(siteRecords(),from,to):[];}
 function periodLabel(){const {from,to}=period(),uk=d=>d.split('-').reverse().join('/');return !from&&!to?'All available dates':from&&to?uk(from)+' – '+uk(to):from?'From '+uk(from):'Up to '+uk(to);}
 function updateCount(){if(!periodValid()){$('report-status').textContent='Enter a valid date range: From must not be after To.';return;}const rows=selected(),n=rows.length,sites=CanalReport.sitesFor(rows).length;const samples=n+' test sample'+(n===1?'':'s');$('report-status').textContent=$('site').value?samples+' at '+$('site').value:sites+' sampling site'+(sites===1?'':'s')+' · '+samples;const {from,to}=period();if(from||to){const undated=siteRecords().filter(r=>!CanalReport.validDateKey(r.key)).length;$('report-status').textContent+=' · '+periodLabel()+(undated?' · '+undated+' record(s) without a valid date excluded':'');}}
@@ -20,6 +20,7 @@ function resetReport(){$('report').replaceChildren();$('pdf').disabled=$('csv').
 CanalCharts.setup($('chart-metrics'),resetReport);
 for(const [id,checked] of [['chart-all',true],['chart-clear',false]])$(id).onclick=()=>{document.querySelectorAll('[name="chart-metric"]').forEach(e=>e.checked=checked);resetReport();};
 $('site').onchange=resetReport;
+for(const id of ['report-period-panel','chart-options-panel'])$(id).addEventListener('toggle',resetReport);
 for(const id of ['date-from','date-to'])$(id).oninput=resetReport;
 $('date-clear').onclick=()=>{$('date-from').value=$('date-to').value='';resetReport();};
 $('agency').onchange=()=>{$('custom-agency-label').hidden=$('agency').value!=='other';resetReport();};
