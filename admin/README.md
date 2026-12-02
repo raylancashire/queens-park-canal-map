@@ -139,3 +139,7 @@ PDF running headers now start with `Site: `, including the all-sites summary lab
 
 ### Version 42 – Administration dashboard
 Authorised users land on a responsive six-tile dashboard. Water-quality reports opens the existing report generator; returning to the dashboard does not clear generated reports or controls. Public Canal Watch links to the public map. Inventory, data quality, archive and administrators have separate informational sections; no new database tables, permissions, invitations or storage have been implemented. Existing Supabase access checks apply to the whole dashboard. The layout uses existing light green branding.
+
+
+### Version 43 - Public Canal Watch link
+The dashboard tile and header public link now lead to https://www.queensparktrust.org/what-we-do/canal-watch rather than the standalone map. Other functionality is unchanged.
