@@ -81,3 +81,8 @@ Vertical coverage charts show counts and percentages of all sample records in th
 
 ### Version 26 – all-site comparison correction
 Cross-site measurement comparisons use all sites in the selected date range, even when the detailed report focuses on one site. Individual history and CSV retain the selected site. Coverage SVG height now follows label length; PDF comparison tables and charts are grouped for page-break handling (sections exceeding a page may split).
+
+
+### Version 27 — Site Summary sample shares (2 December 2026)
+
+The Site Summary table includes each displayed site’s sample count and percentage of all sample records across all sites in the selected reporting period. The total appears above the table and each individual site heading shows its count, total and share. Selecting one site does not change the denominator; date filters apply to both numerator and denominator. Percentages are rounded to one decimal place, and a zero denominator is shown as unavailable. PDF table widths accommodate the new column. CSV exports are unchanged.
