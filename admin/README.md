@@ -107,3 +107,6 @@ Nitrate, phosphate and turbidity are the only measurement charts selected by def
 
 ### Version 33 – Expanded panels activate optional report features
 Both optional panels remain collapsed by default. A collapsed date range panel ignores its stored date values (including invalid ranges); all dates for the selected site or sites are included in the report, PDF and CSV. An expanded date panel applies inclusive date bounds as before. A collapsed chart measurements panel disables every chart, including sample coverage; expanding it activates the existing chart options, with nitrate, phosphate and turbidity selected initially. Closing either panel preserves its inputs for reopening. Opening or closing either panel invalidates the generated preview and disables exports until a new report is generated. Report tables and site selection remain unchanged. The page and PDF footer identify version 33.
+
+### Version 34 – Always include sample coverage
+Sample records per site charts are always included in the report and PDF, even when the optional chart measurements panel is collapsed. Measurement comparison and historical charts remain conditional on that panel being expanded and the selected measurements. Date filtering remains conditional on the date range panel being expanded. All-site coverage percentages and selected-site highlighting are unchanged.
