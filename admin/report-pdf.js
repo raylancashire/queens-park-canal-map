@@ -18,9 +18,10 @@ function create(root){
  for(const e of root.children){if(e.matches('.site')){
   let first=true;
   for(const child of e.children){if(child.matches('.measurement-section')){
-   const stack=Array.from(child.children,convert).filter(Boolean);
+   const stack=Array.from(child.children).filter(e=>!e.matches('.report-chart')).map(convert).filter(Boolean);
    // Let pdfmake measure the complete section, including wrapped cells.
    content.push({id:`measurement-${++measurementId}`,stack,margin:[0,0,0,5]});
+   for(const chart of child.querySelectorAll(':scope > .report-chart'))content.push(convert(chart));
   }else{const n=convert(child);if(n){if(first){if(!singleSite)n.pageBreak='before';else n.margin=[0,12,0,8];first=false;}content.push(n);}}
   }
  }else{const n=convert(e);if(n)overview.push(n);}}
