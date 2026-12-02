@@ -29,7 +29,7 @@ async function create(root){
   }
  }else{const n=convert(e);if(n)overview.push(n);}}
  content.unshift(...overview);
- const definition={info:{title:filename(root).replace(/\.pdf$/,'')},pageSize:'A4',pageOrientation:'portrait',pageMargins:[34,44,34,38],defaultStyle:{fontSize:9},styles:{h2:{fontSize:19,bold:true,color:'#246348',margin:[0,0,0,10]},h3:{fontSize:16,bold:true,color:'#246348',margin:[0,0,0,8]},h4:{fontSize:12,bold:true,color:'#246348',margin:[0,8,0,5]}},content,footer:(p,n)=>({text:`Urbanwise. London and Queen’s Park Trust · Canal Watch | v39 | Page ${p} of ${n}`,alignment:'right',margin:[34,8,34,0],fontSize:8}),pageBreakBefore:(current,following)=>{
+ const definition={info:{title:filename(root).replace(/\.pdf$/,'')},pageSize:'A4',pageOrientation:'portrait',pageMargins:[34,44,34,38],defaultStyle:{fontSize:9},styles:{h2:{fontSize:19,bold:true,color:'#246348',margin:[0,0,0,10]},h3:{fontSize:16,bold:true,color:'#246348',margin:[0,0,0,8]},h4:{fontSize:12,bold:true,color:'#246348',margin:[0,8,0,5]}},content,footer:(p,n)=>({text:`Urbanwise. London and Queen’s Park Trust · Canal Watch | Page ${p} of ${n}`,alignment:'right',margin:[34,8,34,0],fontSize:8,color:'#000000'}),pageBreakBefore:(current,following)=>{
   if((current.id?.startsWith('measurement-')||current.id?.startsWith('comparison-')) && current.pageNumbers?.length>1){
    // A section already at the top may be longer than a full page.
    return (current.startPosition?.top ?? 44)>45;
@@ -39,7 +39,7 @@ async function create(root){
  // The first layout pass finds the actual starting pages after page breaks.
  // Headers occupy the same reserved margin in both passes, so they do not
  // change the body pagination. Use fresh content for the final PDF.
- const headerFor=name=>({text:name,alignment:'left',fontSize:9,bold:true,color:'#246348',margin:[34,16,34,0]});
+ const headerFor=name=>({text:'Site: '+name,alignment:'right',fontSize:9,bold:true,color:'#000000',margin:[34,16,34,0]});
  if(siteHeadings.length===1){
   const name=siteHeadings[0].text;
   definition.header=p=>p>1?headerFor(name):null;

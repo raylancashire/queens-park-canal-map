@@ -128,3 +128,11 @@ PDF metadata title and the Download PDF button use Canal Watch Report DD-MM-YYYY
 
 ### Version 39 – report settings retained after PDF preview
 Repeated Supabase SIGNED_IN events for the same authorised user revalidate access without clearing the generated report or rebuilding the site selector. Report preferences are saved per authorised account in session storage for reloads in the same tab; explicit sign-out removes those preferences. A full reload restores controls but requires report regeneration. PDF preview and download are unchanged.
+
+
+### Version 40 – PDF header and footer styling
+Running sampling-site headers and PDF footers are right-aligned and black. The PDF footer retains attribution and page numbering but no version number. The browser print footer is also right-aligned and black where page margin boxes are supported. The administration interface retains its visible version identifier. No report data, settings or pagination logic has changed.
+
+
+### Version 41 – Site header prefix
+PDF running headers now start with `Site: `, including the all-sites summary label. Right alignment, black text, first-page behaviour and footer remain unchanged.
