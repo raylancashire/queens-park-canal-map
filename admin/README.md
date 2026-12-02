@@ -89,3 +89,10 @@ The Site Summary table includes each displayed site’s sample count and percent
 
 ### Version 28 – Selected-site report scope
 Measurement comparison tables and charts use only the selected report records, including all valid readings in the selected date range. With one site selected, titles identify selected-site results; with All sites selected, comparisons span all sites. Only the sample coverage chart and percentage denominator retain all-site context. Individual histories, CSV, PDF conversion and authentication are unchanged. This supersedes version 26’s all-site measurement comparison behaviour.
+
+### Version 29 – Single-site report without duplicate comparisons
+A single-site report omits the redundant overall measurement summary table and the cross-site measurement comparison sections, retaining the Site Summary, all-site coverage chart with selected site highlighted, and individual site measurement summary and historical tables/charts. All-sites reports retain the comparison sections when multiple sites have records. Date filtering, CSV and PDF conversion remain unchanged.
+
+
+### Version 30 – single-site report verification
+Explicit report scope is recorded on the report element. Single-site reports omit distribution comparisons in the chart renderer and PDF exporter; the coverage chart and dated trends remain. The administration page and PDF footer show version 30. All local asset cache keys have been refreshed.
