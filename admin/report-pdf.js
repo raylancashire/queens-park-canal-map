@@ -1,5 +1,6 @@
 'use strict';
 const CanalPDF=(()=>{
+function filename(root){const date=root.dataset.reportDate||new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'2-digit',year:'numeric',timeZone:'Europe/London'});return 'Canal Watch Report '+date.replace(/\//g,'-')+'.pdf';}
 async function create(root){
  if(!window.pdfMake)throw Error('PDF library could not load. Refresh and try again.');
  const content=[];
@@ -28,7 +29,7 @@ async function create(root){
   }
  }else{const n=convert(e);if(n)overview.push(n);}}
  content.unshift(...overview);
- const definition={pageSize:'A4',pageOrientation:'portrait',pageMargins:[34,44,34,38],defaultStyle:{fontSize:9},styles:{h2:{fontSize:19,bold:true,color:'#246348',margin:[0,0,0,10]},h3:{fontSize:16,bold:true,color:'#246348',margin:[0,0,0,8]},h4:{fontSize:12,bold:true,color:'#246348',margin:[0,8,0,5]}},content,footer:(p,n)=>({text:`Urbanwise. London and Queen’s Park Trust · Canal Watch | v37 | Page ${p} of ${n}`,alignment:'right',margin:[34,8,34,0],fontSize:8}),pageBreakBefore:(current,following)=>{
+ const definition={info:{title:filename(root).replace(/\.pdf$/,'')},pageSize:'A4',pageOrientation:'portrait',pageMargins:[34,44,34,38],defaultStyle:{fontSize:9},styles:{h2:{fontSize:19,bold:true,color:'#246348',margin:[0,0,0,10]},h3:{fontSize:16,bold:true,color:'#246348',margin:[0,0,0,8]},h4:{fontSize:12,bold:true,color:'#246348',margin:[0,8,0,5]}},content,footer:(p,n)=>({text:`Urbanwise. London and Queen’s Park Trust · Canal Watch | v38 | Page ${p} of ${n}`,alignment:'right',margin:[34,8,34,0],fontSize:8}),pageBreakBefore:(current,following)=>{
   if((current.id?.startsWith('measurement-')||current.id?.startsWith('comparison-')) && current.pageNumbers?.length>1){
    // A section already at the top may be longer than a full page.
    return (current.startPosition?.top ?? 44)>45;
@@ -58,4 +59,4 @@ async function create(root){
  }
  return window.pdfMake.createPdf(definition);
 }
-return {create};})();
+return {create,filename};})();

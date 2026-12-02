@@ -121,3 +121,7 @@ The report attribution and PDF/browser-print footers now use urbanwise. London, 
 
 ### Version 37 – branding correction
 Report attribution and PDF/browser-print footers use Urbanwise. London (capital U, lowercase wise). No other report behaviour changes.
+
+
+### Version 38 – dated PDF filename
+PDF metadata title and the Download PDF button use Canal Watch Report DD-MM-YYYY.pdf (without the extension in the metadata title), using the London date when the report was generated. View PDF remains available; browser PDF viewer save names may vary. Existing report content and filters are unchanged.
