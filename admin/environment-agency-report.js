@@ -1,6 +1,59 @@
 'use strict';
 const CanalReport=(()=>{
 const params=[['Nitrate','mg/L',['Nitrate (mg/L)','Nitrate'],['<0.2','0.2-0.5','0.5-1','1-2','2-5','5-10','>10'],-1],['Phosphate','mg/L',['Phosphate (mg/L)','Phosphate'],['<0.02','0.02-0.05','0.05-0.1','0.1-0.2','0.2-0.5','0.5-1','>1'],-1],['Turbidity','NTU',['Water quality - Secchi Tube (Turbidity)','Turbidity'],['<14','14','15','17','19','21','25','30','35','40','50','75','100','150','200','>240'],-1],['Temperature','°C',['Temperature'],null,0],['pH','',['pH'],null,0],['Coliform bacteria','per 100 mL',['Coliform Bacteria','Coliform','Coliform (48 Hrs)'],null,-1],['Dissolved oxygen','mg/L',['Dissolved Oxygen (DO)','Dissolved Oxygen mg/L'],null,1],['Biochemical oxygen demand','mg/L',['Biochemical Oxygen Demand (BOD)','BOD mg/L'],null,-1],['Chloride','mg/L',['Chloride','Chloride (mg/L)'],null,0]];
+const DO_INDEX=params.findIndex(p=>p[0]==='Dissolved oxygen');
+const TEMP_INDEX=params.findIndex(p=>p[0]==='Temperature');
+const DO_SATURATION_TABLE = {
+  0:  {2:0,4:0,6:0,8:0,10:0,12:0,14:0,16:0,18:0,20:0,22:0,24:0,26:0,28:0,30:0},
+  4:  {2:29,4:31,6:32,8:34,10:35,12:37,14:39,16:41,18:42,20:44,22:46,24:48,26:49,28:51,30:53},
+  8:  {2:58,4:61,6:64,8:68,10:71,12:74,14:78,16:81,18:84,20:88,22:92,24:95,26:99,28:102,30:106}
+};
+
+function interpolateTableValue(table,temp){
+  const temps=Object.keys(table).map(Number).sort((a,b)=>a-b);
+  if(!temps.length || !Number.isFinite(temp)) return null;
+
+  if(temp<=temps[0]) return table[temps[0]];
+  if(temp>=temps[temps.length-1]) return table[temps[temps.length-1]];
+
+  for(let i=0;i<temps.length-1;i++){
+    const t1=temps[i], t2=temps[i+1];
+    if(temp===t1) return table[t1];
+    if(temp>t1 && temp<t2){
+      const v1=table[t1], v2=table[t2];
+      return v1 + (v2-v1) * ((temp-t1)/(t2-t1));
+    }
+  }
+  return null;
+}
+
+function dissolvedOxygenPercentSaturation(doMgL,tempC){
+  const doValue=Number(doMgL);
+  const temp=Number(tempC);
+
+  if(!Number.isFinite(doValue) || !Number.isFinite(temp)) return null;
+
+  // The supplied reference table contains 0, 4 and 8 ppm columns.
+  // Interpolate between those columns when the measured DO lies between them.
+  const p0=interpolateTableValue(DO_SATURATION_TABLE[0],temp);
+  const p4=interpolateTableValue(DO_SATURATION_TABLE[4],temp);
+  const p8=interpolateTableValue(DO_SATURATION_TABLE[8],temp);
+
+  if(doValue<=0) return p0;
+  if(doValue<=4){
+    return p0 + (p4-p0) * (doValue/4);
+  }
+  if(doValue<=8){
+    return p4 + (p8-p4) * ((doValue-4)/4);
+  }
+
+  // Do not extrapolate beyond the supplied table.
+  return null;
+}
+
+function saturation(r){const d=value(r.values[DO_INDEX],params[DO_INDEX]),t=value(r.values[TEMP_INDEX],params[TEMP_INDEX]);if(d===null||t===null||d<0||d>8||t<2||t>30)return null;return dissolvedOxygenPercentSaturation(d,t);}
+const satText=v=>v===null?'Not available':v.toFixed(1)+'%';
+function satSummary(rs){const a=rs.map(saturation).filter(v=>v!==null),valid=rs.filter(r=>r.key&&saturation(r)!==null),b=valid.at(-1),p=valid.at(-2);return ['Oxygen saturation (%, calculated)',a.length,a.length?satText(a.reduce((x,y)=>x+y,0)/a.length):'—',b?satText(saturation(b)):'—',p&&b&&p.key!==b.key?direction(saturation(p),saturation(b),['','',null,null,0]):'—'];}
 const get=(r,keys)=>keys.map(k=>r[k]?.trim()).find(Boolean)||'';
 function csvRows(s){let rows=[],row=[],v='',q=false;for(let i=0;i<s.length;i++){let c=s[i];if(q){if(c==='"'&&s[i+1]==='"'){v+='"';i++;}else if(c==='"')q=false;else v+=c;}else if(c==='"')q=true;else if(c===','){row.push(v);v='';}else if(c==='\n'||c==='\r'){if(c==='\r'&&s[i+1]==='\n')i++;row.push(v);if(row.some(Boolean))rows.push(row);row=[];v='';}else v+=c;}row.push(v);if(row.some(Boolean))rows.push(row);return rows;}
 function parse(s){const [head,...rows]=csvRows(s.replace(/^\uFEFF/,''));if(!head||!head.includes('Site Name'))throw Error('Unexpected CSV headers');return rows.map(a=>{const raw=Object.fromEntries(head.map((k,i)=>[k.trim(),a[i]||'']));const date=get(raw,['Sample Date']),time=get(raw,['Sample Time']);const m=date.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);const iso=m?`${m[3]}-${m[1].padStart(2,'0')}-${m[2].padStart(2,'0')}`:date.slice(0,10);const t=/^\d{1,2}:\d{2}$/.test(time)?time.padStart(5,'0'):'';return {raw,site:get(raw,['Site Name']),date,time,key:/^\d{4}-\d{2}-\d{2}$/.test(iso)?iso+' '+t:'',values:params.map(p=>get(raw,p[2]))};}).filter(r=>r.site&& (r.date||r.values.some(Boolean))).sort((a,b)=>a.key.localeCompare(b.key));}
@@ -11,6 +64,6 @@ function summary(vals,p){const a=vals.filter(v=>v!==null).sort((a,b)=>a-b);if(!a
 function direction(a,b,p){if(a===null||b===null)return '—';if(a===b)return 'Unchanged';if(!p[4])return b>a?'↑ Higher':'↓ Lower';return (b-a)*p[4]>0?'Improving':'Deteriorating';}
 function el(tag,text,parent){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(parent)parent.append(e);return e;}
 function table(parent,headers,rows){const wrap=el('div',undefined,parent);wrap.className='table-wrap';const t=el('table',undefined,wrap),h=el('tr',undefined,el('thead',undefined,t));headers.forEach(x=>el('th',x,h));const body=el('tbody',undefined,t);rows.forEach(r=>{const tr=el('tr',undefined,body);r.forEach(x=>{const td=el('td',String(x),tr);if(x==='Improving')td.className='better';if(x==='Deteriorating')td.className='worse';});});}
-function render(root,rows){root.replaceChildren();el('h2','Grand Union Canal – Water Quality Monitoring Report',root);el('p','Prepared for the Environment Agency | Queen’s Park Trust · Canal Watch | '+new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'2-digit',year:'numeric',timeZone:'Europe/London'}),root);el('p',`${rows.length} records. Citizen-science screening results; not a regulatory classification. Changes compare successive valid dated results, not statistically established trends. Nutrient and turbidity summaries use median bands; numeric results use arithmetic means. Coliform summaries use positive/negative detection. Unrecognised values are retained but excluded from calculations.`,root);for(const site of [...new Set(rows.map(r=>r.site))].sort()){const rs=rows.filter(r=>r.site===site),section=el('section',undefined,root);section.className='site';el('h3',site,section);el('p',rs.length+' records',section);table(section,['Parameter','Valid results','Mean / median band','Latest dated valid result','Direction'],params.map((p,i)=>{const all=rs.map(r=>value(r.values[i],p)),valid=rs.filter(r=>r.key&&value(r.values[i],p)!==null);const a=valid.at(-2),b=valid.at(-1);return [p[0]+(p[1]?' ('+p[1]+')':''),all.filter(v=>v!==null).length,summary(all,p),b?.values[i]||'—',a&&b&&a.key!==b.key?direction(value(a.values[i],p),value(b.values[i],p),p):'—'];}));params.forEach((p,i)=>{el('h4',p[0]+(p[1]?' ('+p[1]+')':''),section);let prev=null,prevKey='';table(section,['Sample date','Time','Recorded result','Change / direction'],rs.map(r=>{const v=value(r.values[i],p),d=r.key&&prevKey&&r.key!==prevKey?direction(prev,v,p):'—';if(v!==null&&r.key){prev=v;prevKey=r.key;}return [ukDate(r)||'Not recorded',r.time||'—',r.values[i]||'Not recorded',d];}));});}}
-function download(rows){const quote=x=>'"'+String(x??'').replace(/^[=+@\-](?=[^\d])/,m=>"'"+m).replace(/"/g,'""')+'"';const fields=['Site Name','Sample Date','Sample Time','ObjectID',...params.map(p=>p[0])];const lines=[fields,...rows.map(r=>[r.site,ukDate(r),r.time,r.raw.ObjectID,...r.values])].map(r=>r.map(quote).join(',')).join('\r\n');const url=URL.createObjectURL(new Blob(['\uFEFF',lines],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='canal-watch-report.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
-return {parse,render,download,summary,value,direction,params};})();
+function render(root,rows){root.replaceChildren();el('h2','Grand Union Canal – Water Quality Monitoring Report',root);el('p','Prepared for the Environment Agency | Queen’s Park Trust · Canal Watch | '+new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'2-digit',year:'numeric',timeZone:'Europe/London'}),root);el('p',`${rows.length} records. Citizen-science screening results; not a regulatory classification. Changes compare successive valid dated results, not statistically established trends. Nutrient and turbidity summaries use median bands; numeric results use arithmetic means. Coliform summaries use positive/negative detection. Unrecognised values are retained but excluded from calculations. Oxygen saturation is estimated from paired dissolved oxygen and water temperature using the existing Canal Watch reference table (0–8 mg/L, 2–30°C); no extrapolation or pressure correction. Saturation changes are descriptive, not automatically improvements or deterioration.`,root);for(const site of [...new Set(rows.map(r=>r.site))].sort()){const rs=rows.filter(r=>r.site===site),section=el('section',undefined,root);section.className='site';el('h3',site,section);el('p',rs.length+' records',section);table(section,['Parameter','Valid results','Mean / median band','Latest dated valid result','Direction'],params.map((p,i)=>{const all=rs.map(r=>value(r.values[i],p)),valid=rs.filter(r=>r.key&&value(r.values[i],p)!==null);const a=valid.at(-2),b=valid.at(-1);return [p[0]+(p[1]?' ('+p[1]+')':''),all.filter(v=>v!==null).length,summary(all,p),b?.values[i]||'—',a&&b&&a.key!==b.key?direction(value(a.values[i],p),value(b.values[i],p),p):'—'];}).flatMap((row,i)=>i===DO_INDEX?[row,satSummary(rs)]:[row]));params.forEach((p,i)=>{el('h4',p[0]+(p[1]?' ('+p[1]+')':''),section);let prev=null,prevKey='';table(section,['Sample date','Time','Recorded result',...(i===DO_INDEX?['Water temperature (°C)','Oxygen saturation (%, calculated)']:[]),'Change / direction'],rs.map(r=>{const v=value(r.values[i],p),d=r.key&&prevKey&&r.key!==prevKey?direction(prev,v,p):'—';if(v!==null&&r.key){prev=v;prevKey=r.key;}return [ukDate(r)||'Not recorded',r.time||'—',r.values[i]||'Not recorded',...(i===DO_INDEX?[r.values[TEMP_INDEX]||'Not recorded',satText(saturation(r))]:[]),d];}));});}}
+function download(rows){const quote=x=>'"'+String(x??'').replace(/^[=+@\-](?=[^\d])/,m=>"'"+m).replace(/"/g,'""')+'"';const fields=['Site Name','Sample Date','Sample Time','ObjectID',...params.map(p=>p[0]),'Oxygen saturation (%, calculated)'];const lines=[fields,...rows.map(r=>[r.site,ukDate(r),r.time,r.raw.ObjectID,...r.values,saturation(r)===null?'':saturation(r).toFixed(1)])].map(r=>r.map(quote).join(',')).join('\r\n');const url=URL.createObjectURL(new Blob(['\uFEFF',lines],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='canal-watch-report.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+return {parse,render,download,summary,value,direction,params,saturation};})();
