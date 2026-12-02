@@ -24,3 +24,11 @@
 @media print{#report .site:first-of-type{break-before:page;page-break-before:always}}
 
 @page{ @bottom-left{content:"UrbanWise. London and Queen’s Park Trust · Canal Watch";font-size:8pt;color:#555} }
+
+/* Recipient and site on the first row; actions on their own row. */
+.controls{display:grid;grid-template-columns:minmax(0,1fr);align-items:start}
+.report-selection{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.report-selection label,.report-selection select{min-width:0;width:100%}
+.report-actions{display:flex;flex-wrap:wrap;gap:12px}
+@media(max-width:600px){.report-selection{grid-template-columns:minmax(0,1fr)}}
+@media print{#report .site:first-of-type:last-of-type{break-before:auto;page-break-before:auto;margin-top:12px}}

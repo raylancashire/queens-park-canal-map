@@ -7,11 +7,12 @@ function create(root){
   if(e.matches('h2,h3,h4'))return {text:e.textContent,style:e.tagName.toLowerCase()};
   if(e.matches('p'))return {text:e.textContent,margin:[0,0,0,7]};
   if(e.matches('.table-wrap')){
-   const t=e.querySelector('table');return {table:{headerRows:1,dontBreakRows:true,keepWithHeaderRows:1,widths:t.rows[0].cells.length===6?[58,39,'*',72,85,'*']:t.rows[0].cells.length===5?['*',65,'*','*','*']:t.rows[0].cells[0].textContent==='Sampling site'?['*',65,75,75]:t.rows[0].cells.length===4?[65,45,'*','*']:Array.from(t.rows[0].cells,()=>'*'),body:Array.from(t.rows,r=>Array.from(r.cells,c=>({text:c.textContent, bold:c.tagName==='TH',fillColor:c.tagName==='TH'?'#eaf2ed':undefined,color:c.classList.contains('better')?'#17643c':c.classList.contains('worse')?'#a32626':'#222222'})))},layout:'lightHorizontalLines',margin:[0,0,0,8]};
+   const t=e.querySelector('table');return {table:{headerRows:1,dontBreakRows:true,keepWithHeaderRows:1,widths:t.rows[0].cells.length===6?[58,39,'*',72,85,'*']:t.rows[0].cells.length===5?['*',65,'*','*','*']:t.rows[0].cells[0].textContent==='Sampling site'?['*',65,75,75]:t.rows[0].cells.length===4?[65,45,'*','*']:Array.from(t.rows[0].cells,()=>'*'),body:Array.from(t.rows,r=>Array.from(r.cells,c=>({text:c.textContent.replace(/^↑ Higher$/,'Higher').replace(/^↓ Lower$/,'Lower'), bold:c.tagName==='TH',fillColor:c.tagName==='TH'?'#eaf2ed':undefined,color:c.classList.contains('better')?'#17643c':c.classList.contains('worse')?'#a32626':'#222222'})))},layout:'lightHorizontalLines',margin:[0,0,0,8]};
   }
   return null;
  }
  const overview=[];
+ const singleSite=Array.from(root.children).filter(e=>e.matches('.site')).length===1;
  for(const e of root.children){if(e.matches('.site')){
   let first=true;
   for(const child of e.children){if(child.matches('.measurement-section')){
@@ -19,7 +20,7 @@ function create(root){
    // Short sections stay intact; long tables must be allowed to paginate.
    const rows=Array.from(child.querySelectorAll('tr')).length;
    content.push({stack,unbreakable:rows<=10,margin:[0,0,0,5]});
-  }else{const n=convert(child);if(n){if(first){n.pageBreak='before';first=false;}content.push(n);}}
+  }else{const n=convert(child);if(n){if(first){if(!singleSite)n.pageBreak='before';else n.margin=[0,12,0,8];first=false;}content.push(n);}}
   }
  }else{const n=convert(e);if(n)overview.push(n);}}
  content.unshift({stack:overview,fontSize:9});
