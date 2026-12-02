@@ -62,3 +62,6 @@ Historical date ticks use DD/MM/YY. Click any chart or its Enlarge chart button 
 
 ### Chart controls and date guides (version 20)
 Report chart options are collapsed on initial load; expanding or collapsing does not change selections or invalidate reports. Historical charts label actual valid sampling dates, using short grey vertical guides and axis ticks at displayed dates. Labels are spaced to reduce clutter, and the enlarged chart is redrawn at the available viewport width to accommodate more dates. Latest site comparisons display the sampling date under each site name; their horizontal axis remains a measurement scale, not a time axis. PDF and print retain the compact original SVG. Existing defaults and CSV sorting are unchanged.
+
+### Historical chart droplines (version 21)
+Light grey vertical droplines extend from the bottom axis to each valid sample point only, behind the green connecting lines and dots. All valid samples receive a dropline, including samples whose dates are not labelled. Date ticks, adaptive label spacing, enlarged view, pH reference guides and horizontal gridlines remain unchanged. Cross-site comparison charts are unchanged. The compact SVG used by PDF/print includes the same droplines.
