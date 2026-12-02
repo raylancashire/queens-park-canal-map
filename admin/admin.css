@@ -64,3 +64,5 @@
 .admin-counts{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:16px 0}.admin-counts>div{border:1px solid #cad8ce;border-radius:8px;padding:12px}.admin-counts strong{display:block;font-size:1.65rem;margin-top:4px}#admin-list-content .table-wrap{margin-top:16px}
 
 #admin-invite-panel{margin-top:1rem;border:1px solid #cadbd1;padding:1rem;border-radius:8px;max-width:620px}#admin-invite-panel summary{cursor:pointer;font-weight:600}#admin-invite-form{display:grid;gap:.7rem;margin-top:.8rem}#admin-invite-form label{display:block}#admin-invite-form input:not([type=checkbox]),#admin-invite-form select{display:block;width:100%;box-sizing:border-box}#admin-invite-form input[type=checkbox]{width:auto}
+
+#admin-management-tile[hidden],#admin-edit-form[hidden]{display:none!important}#admin-edit-form{margin-top:16px;border:1px solid #cadbd1;border-radius:8px;padding:16px;max-width:620px}#admin-edit-form label{display:block;margin:10px 0}#admin-edit-form input:not([type=checkbox]),#admin-edit-form select{display:block;width:100%;box-sizing:border-box}#admin-edit-form input[type=checkbox]{width:auto}
