@@ -26,3 +26,6 @@ The report now opens with a pooled summary of selected records, including site c
 
 ## PDF preview update
 Generate report, then select **View PDF**. The PDF opens in a new tab; use the browser PDF viewer to print or save it. Allow pop-ups if blocked. The existing portrait layout and summary-first pagination are unchanged. This replaces the separate Print PDF and Download PDF buttons.
+
+### Portrait PDF refresh
+The PDF generator explicitly uses A4 portrait; the browser print stylesheet also specifies A4 portrait. Updated asset URLs force a fresh load of both files. View PDF remains the combined preview, download and print entry point.
