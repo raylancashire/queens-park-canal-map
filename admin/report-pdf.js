@@ -5,6 +5,7 @@ function create(root){
  const content=[];
  let measurementId=0;
  function convert(e){
+  if(e.matches('.comparison-section')){const parts=Array.from(e.children).map(convert).filter(Boolean);return {id:`comparison-${++measurementId}`,stack:parts,margin:[0,0,0,5]};}
   if(e.matches('.report-chart'))return {unbreakable:true,stack:[{text:e.querySelector('h4').textContent,style:'h4'},{svg:new XMLSerializer().serializeToString(e.querySelector('svg')),width:500},{text:e.querySelector('p').textContent,fontSize:8,margin:[0,4,0,0]}],margin:[0,0,0,10]};
   if(e.matches('h2,h3,h4'))return {text:e.textContent,style:e.tagName.toLowerCase()};
   if(e.matches('p'))return {text:e.textContent,margin:[0,0,0,7]};
@@ -25,9 +26,9 @@ function create(root){
   }else{const n=convert(child);if(n){if(first){if(!singleSite)n.pageBreak='before';else n.margin=[0,12,0,8];first=false;}content.push(n);}}
   }
  }else{const n=convert(e);if(n)overview.push(n);}}
- content.unshift({stack:overview,fontSize:9});
+ content.unshift(...overview);
  return window.pdfMake.createPdf({pageSize:'A4',pageOrientation:'portrait',pageMargins:[34,34,34,38],defaultStyle:{fontSize:9},styles:{h2:{fontSize:19,bold:true,color:'#246348',margin:[0,0,0,10]},h3:{fontSize:16,bold:true,color:'#246348',margin:[0,0,0,8]},h4:{fontSize:12,bold:true,color:'#246348',margin:[0,8,0,5]}},content,footer:(p,n)=>({text:`UrbanWise. London and Queen’s Park Trust · Canal Watch | Page ${p} of ${n}`,alignment:'right',margin:[34,8,34,0],fontSize:8}),pageBreakBefore:(current,following)=>{
-  if(current.id?.startsWith('measurement-') && current.pageNumbers?.length>1){
+  if((current.id?.startsWith('measurement-')||current.id?.startsWith('comparison-')) && current.pageNumbers?.length>1){
    // A section already at the top may be longer than a full page.
    return (current.startPosition?.top ?? 34)>35;
   }

@@ -78,3 +78,6 @@ The optional report date range is collapsed by default, matching the chart measu
 
 ### Version 25 – Sample coverage and all results
 Vertical coverage charts show counts and percentages of all sample records in the selected period, across all known CSV sites (including zero counts), highlighting the current site. Comparison charts now use every valid result, not latest-only. Identical values are grouped with counts and dated tooltips. Historical charts remain dated; site-specific tables and CSV remain site-filtered.
+
+### Version 26 – all-site comparison correction
+Cross-site measurement comparisons use all sites in the selected date range, even when the detailed report focuses on one site. Individual history and CSV retain the selected site. Coverage SVG height now follows label length; PDF comparison tables and charts are grouped for page-break handling (sections exceeding a page may split).
