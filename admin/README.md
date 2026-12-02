@@ -7,3 +7,7 @@ Reports load the existing ../freshwater.csv after sign-in. This is a public stat
 Dissolved oxygen reports include paired water temperature and calculated oxygen saturation, a separate site summary row with mean and latest saturation, and a numeric percentage column in CSV export. Uses the existing Canal Watch reference table with linear interpolation; missing or out-of-range inputs (DO outside 0–8 mg/L or temperature outside 2–30°C) are excluded. No pressure correction. Saturation direction is descriptive.
 
 The dissolved oxygen detail section now repeats the saturation summary (valid count, mean, latest and direction). The report script URL is versioned to avoid stale cached copies.
+
+
+### Compact empty categories (2 December 2026)
+Categories with no recorded values show a short message instead of a history table. Unrecognised non-empty values remain visible for review. Zero is a valid result where supported by the existing parameter parser. Oxygen saturation without valid paired measurements shows a short availability message. CSV export is unchanged.
