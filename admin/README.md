@@ -86,3 +86,6 @@ Cross-site measurement comparisons use all sites in the selected date range, eve
 ### Version 27 — Site Summary sample shares (2 December 2026)
 
 The Site Summary table includes each displayed site’s sample count and percentage of all sample records across all sites in the selected reporting period. The total appears above the table and each individual site heading shows its count, total and share. Selecting one site does not change the denominator; date filters apply to both numerator and denominator. Percentages are rounded to one decimal place, and a zero denominator is shown as unavailable. PDF table widths accommodate the new column. CSV exports are unchanged.
+
+### Version 28 – Selected-site report scope
+Measurement comparison tables and charts use only the selected report records, including all valid readings in the selected date range. With one site selected, titles identify selected-site results; with All sites selected, comparisons span all sites. Only the sample coverage chart and percentage denominator retain all-site context. Individual histories, CSV, PDF conversion and authentication are unchanged. This supersedes version 26’s all-site measurement comparison behaviour.
