@@ -1,6 +1,13 @@
 'use strict';
 const CanalPDF=(()=>{
-function filename(root){const date=root.dataset.reportDate||new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'2-digit',year:'numeric',timeZone:'Europe/London'});return 'Canal Watch Report '+date.replace(/\//g,'-')+'.pdf';}
+function reportDate(root){return (root.dataset.reportDate||new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'2-digit',year:'numeric',timeZone:'Europe/London'})).replace(/\//g,'-');}
+function safeSiteName(name){return String(name).normalize('NFC').replace(/[<>:"/\\|?*\u0000-\u001f\u007f]/g,'-').replace(/\s+/g,' ').trim().replace(/[. ]+$/g,'').slice(0,110)||'Sampling Site';}
+function filename(root){const site=root.dataset.reportScope==='single'?(root.dataset.reportSite||root.querySelector('.site > h3')?.textContent||'Sampling Site'):'All Sites';return 'Canal Watch Report – '+safeSiteName(site)+' – '+reportDate(root)+'.pdf';}
+function zipFilename(root){return 'Canal Watch Reports – All Sites – '+reportDate(root)+'.zip';}
+function uniqueFilename(root,used){const base=filename(root);let name=base,n=2;while(used.has(name.toLowerCase()))name=base.replace(/\.pdf$/,' ('+(n++)+').pdf');used.add(name.toLowerCase());return name;}
+async function buffer(root){const pdf=await create(root);return new Promise((resolve,reject)=>{try{pdf.getBuffer(resolve);}catch(e){reject(e);}});}
+function downloadBlob(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);}
+
 async function create(root){
  if(!window.pdfMake)throw Error('PDF library could not load. Refresh and try again.');
  const content=[];
@@ -59,4 +66,4 @@ async function create(root){
  }
  return window.pdfMake.createPdf(definition);
 }
-return {create,filename};})();
+return {create,filename,zipFilename,uniqueFilename,buffer,downloadBlob};})();
