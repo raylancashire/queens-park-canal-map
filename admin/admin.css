@@ -70,4 +70,7 @@
 #edit-delete{background:#fff;color:#9b2929;border:1px solid #9b2929}#admin-edit-form button{margin:4px 4px 4px 0}#edit-delete:disabled{opacity:.5}
 
 /* v48 account status */
-#admin-list-rows td:first-child small{display:block;overflow-wrap:anywhere;color:#58685e}#admin-list-rows td{vertical-align:top}#invite-check-status{margin:0;overflow-wrap:anywhere}#edit-resend[hidden]{display:none!important}#admin-list-content .table-wrap{overflow-x:auto}
+#admin-list-rows td:first-child small{display:block;overflow-wrap:anywhere;color:#58685e}#admin-list-rows td{vertical-align:top}#invite-check-status{margin:0;overflow-wrap:anywhere}#admin-list-content .table-wrap{overflow-x:auto}
+
+/* v49 administrator edit sections and accessible status colours */
+#admin-edit-form .edit-section{border-top:1px solid #dce5df;margin-top:16px;padding-top:16px}#admin-edit-form .edit-section h4{margin:0 0 8px}#admin-edit-form .edit-actions{display:flex;flex-wrap:wrap;gap:6px}#admin-edit-form .edit-actions button{margin:0}#admin-edit-form .edit-note{font-size:.875rem;color:#58685e;margin:8px 0 0}#edit-email-status{margin:0 0 10px}.email-status-confirmed{color:#17643c;font-weight:600}.email-status-pending{color:#855400;font-weight:600}.email-status-missing{color:#9b2929;font-weight:600}

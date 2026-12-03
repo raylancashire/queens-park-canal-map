@@ -50,7 +50,7 @@ async function loadAdminList(){
   for(const r of rows){
    const tr=document.createElement('tr'), name=document.createElement('td');
    const strong=document.createElement('strong'), email=document.createElement('small');strong.textContent=r.display_name;email.textContent=r.email||'No email';name.append(strong,email);tr.append(name);
-   for(const value of [r.role==='super_admin'?'Super Administrator':'Administrator',r.active?'Active':'Inactive',!r.auth_exists?'Login missing':r.email_confirmed_at?'Confirmed':'Awaiting confirmation',formatAccountDate(r.invited_at),formatAccountDate(r.last_sign_in_at),formatAccountDate(r.created_at)]){const td=document.createElement('td');td.textContent=value;tr.append(td);}
+   for(const [i,value] of [r.role==='super_admin'?'Super Administrator':'Administrator',r.active?'Active':'Inactive',!r.auth_exists?'Login missing':r.email_confirmed_at?'Confirmed':'Awaiting confirmation',formatAccountDate(r.invited_at),formatAccountDate(r.last_sign_in_at),formatAccountDate(r.created_at)].entries()){const td=document.createElement('td');td.textContent=value;if(i===2)td.className=emailStatusClass(r);tr.append(td);}
    const td=document.createElement('td'), b=document.createElement('button');b.type='button';b.textContent='Edit';b.onclick=()=>openEdit(r,rows);td.append(b);tr.append(td);$('admin-list-rows').append(tr);
   }
   $('admin-pending').textContent=rows.filter(r=>r.auth_exists&&!r.email_confirmed_at).length;
@@ -110,13 +110,22 @@ $('admin-invite-form').onsubmit=async e=>{
 };
 
 
-function closeEdit(){editingAdmin=null;$('admin-edit-form').hidden=true;$('admin-edit-form').reset();$('edit-role').disabled=false;$('edit-active').disabled=false;}
+function emailStatusClass(r){return !r.auth_exists?'email-status-missing':r.email_confirmed_at?'email-status-confirmed':'email-status-pending';}
+function canResend(r){return !!(r&&r.active&&r.auth_exists&&r.invited_at&&!r.email_confirmed_at);}
+function syncEditEmail(){
+ const r=editingAdmin;
+ $('edit-resend').disabled=editBusy||!canResend(r);
+ const status=$('edit-email-status');status.className=r?emailStatusClass(r):'';
+ status.textContent=!r?'':!r.auth_exists?'Login missing':r.email_confirmed_at?'Email address confirmed':'Awaiting email confirmation';
+ $('edit-resend-note').textContent=!r?'':!r.auth_exists?'Invitation unavailable — shared login is missing.':r.email_confirmed_at?'Invitation not required — email address already confirmed.':!r.active?'Reactivate this administrator before resending an invitation.':!r.invited_at?'No prior invitation recorded. Check the account in Supabase Authentication.':'An outstanding invitation can be requested again. Delivery is not guaranteed.';
+}
+function closeEdit(){editingAdmin=null;$('admin-edit-form').hidden=true;$('admin-edit-form').reset();$('edit-role').disabled=false;$('edit-active').disabled=false;syncEditEmail();}
 function openEdit(r,rows){
  if(editBusy||!allowed||adminRole!=='super_admin')return;
  editingAdmin=r;$('edit-name').value=r.display_name;$('edit-role').value=r.role;$('edit-active').checked=r.active===true;
  const protectedAccount=r.active===true&&r.role==='super_admin'&&rows.filter(x=>x.active===true&&x.role==='super_admin').length===1;
  $('edit-role').disabled=protectedAccount;$('edit-active').disabled=protectedAccount;
- $('edit-delete').disabled=protectedAccount||r.user_id===activeUser; $('edit-reset').disabled=!r.active||!r.email_confirmed_at;$('edit-resend').hidden=!(r.active&&r.auth_exists&&r.invited_at&&!r.email_confirmed_at);$('edit-resend').disabled=false;
+ $('edit-delete').disabled=protectedAccount||r.user_id===activeUser; $('edit-reset').disabled=!r.active||!r.email_confirmed_at;syncEditEmail();
  $('edit-protection').textContent=protectedAccount?'Last active Super Administrator: name can be edited, but access level and status are protected.':'';
  $('admin-edit-status').textContent='';$('admin-edit-form').hidden=false;$('edit-name').focus();
 }
@@ -128,7 +137,7 @@ $('admin-edit-form').onsubmit=async e=>{
  if(!window.confirm('Save changes for '+target.display_name+'? Access level: '+role+'; status: '+(active?'Active':'Inactive')+'.'))return;
  const ticket=adminRequest, sessionGeneration=generation, actor=activeUser;
  const current=()=>ticket===adminRequest&&generation===sessionGeneration&&allowed&&adminRole==='super_admin'&&!$('admin-administrators').hidden;
- editBusy=true;$('edit-save').disabled=true;$('admin-edit-status').textContent='Saving changes…';
+ editBusy=true;syncEditEmail();$('edit-save').disabled=true;$('admin-edit-status').textContent='Saving changes…';
  try{
   const {error}=await client.rpc('manage_canal_watch_admin',{p_user_id:target.user_id,p_display_name:name,p_role:role,p_active:active});
   if(error)throw error;
@@ -136,7 +145,7 @@ $('admin-edit-form').onsubmit=async e=>{
   if(target.user_id===actor){await check();return;}
   await loadAdminList();if(generation===sessionGeneration&&allowed&&adminRole==='super_admin'&&!$('admin-administrators').hidden)$('admin-edit-status').textContent='Administrator updated. Review the refreshed list.';
  }catch(error){if(current())$('admin-edit-status').textContent=error.message||'Unable to save changes. Refresh the list before retrying.';}
- finally{editBusy=false;$('edit-save').disabled=false;}
+ finally{editBusy=false;syncEditEmail();$('edit-save').disabled=false;}
 };
 
 
@@ -147,7 +156,7 @@ async function extraAdminAction(action){
  if(action==='delete'&&(target.user_id===activeUser||$('edit-delete').disabled))return;
  if(action==='reset'&&!target.active)return;
  if(!window.confirm(action==='delete'?'Permanently remove Canal Watch administrator access for '+target.display_name+'? The shared login will remain.':'Send a password reset email to '+target.display_name+'? This is for the shared login.'))return;
- editBusy=true;for(const id of ['edit-save','edit-delete','edit-reset','edit-cancel'])$(id).disabled=true;
+ editBusy=true;syncEditEmail();for(const id of ['edit-save','edit-delete','edit-reset','edit-cancel'])$(id).disabled=true;
  $('admin-edit-status').textContent=action==='delete'?'Removing administrator…':'Requesting password reset…';
  try{
   if(action==='delete'){
@@ -161,17 +170,17 @@ async function extraAdminAction(action){
    if(current())$('admin-edit-status').textContent='Password reset requested. Ask the recipient to check their inbox.';
   }
  }catch(e){if(current())$('admin-edit-status').textContent=e.message||'Request failed. Refresh before retrying.';}
- finally{editBusy=false;$('edit-save').disabled=$('edit-cancel').disabled=false;if(editingAdmin===target){$('edit-delete').disabled=target.user_id===activeUser||($('edit-role').disabled&&$('edit-active').disabled);$('edit-reset').disabled=!target.active||!target.email_confirmed_at;}}
+ finally{editBusy=false;syncEditEmail();$('edit-save').disabled=$('edit-cancel').disabled=false;if(editingAdmin===target){$('edit-delete').disabled=target.user_id===activeUser||($('edit-role').disabled&&$('edit-active').disabled);$('edit-reset').disabled=!target.active||!target.email_confirmed_at;}}
 }
 $('edit-delete').onclick=()=>extraAdminAction('delete');
 $('edit-reset').onclick=()=>extraAdminAction('reset');
 $('edit-resend').onclick=async()=>{
- if(editBusy||!editingAdmin||!allowed||adminRole!=='super_admin'||$('admin-administrators').hidden||$('edit-resend').hidden)return;
+ if(editBusy||!editingAdmin||!allowed||adminRole!=='super_admin'||$('admin-administrators').hidden||!canResend(editingAdmin)||$('edit-resend').disabled)return;
  const target=editingAdmin, ticket=adminRequest, session=generation;
  const current=()=>ticket===adminRequest&&session===generation&&allowed&&adminRole==='super_admin'&&!$('admin-administrators').hidden;
  if(!window.confirm('Resend invitation to '+target.email+'?'))return;
  editBusy=true;$('edit-resend').disabled=true;$('admin-edit-status').textContent='Requesting invitation…';
- try{const {data,error}=await client.functions.invoke('resend-canal-watch-invite',{body:{user_id:target.user_id}});if(error){let message=error.message;try{const body=await error.context?.json();message=body?.error||message;}catch{}throw Error(message);}if(!data?.success)throw Error('Unexpected response. Check Auth logs before retrying.');if(!current())return;await loadAdminList();if(session===generation&&allowed&&adminRole==='super_admin'&&!$('admin-administrators').hidden)$('admin-edit-status').textContent='Invitation requested. Delivery is not confirmed; check the recipient inbox.';}catch(e){if(current())$('admin-edit-status').textContent=e.message;}finally{editBusy=false;$('edit-resend').disabled=false;}
+ try{const {data,error}=await client.functions.invoke('resend-canal-watch-invite',{body:{user_id:target.user_id}});if(error){let message=error.message;try{const body=await error.context?.json();message=body?.error||message;}catch{}throw Error(message);}if(!data?.success)throw Error('Unexpected response. Check Auth logs before retrying.');if(!current())return;await loadAdminList();if(session===generation&&allowed&&adminRole==='super_admin'&&!$('admin-administrators').hidden)$('admin-edit-status').textContent='Invitation requested. Delivery is not confirmed; check the recipient inbox.';}catch(e){if(current())$('admin-edit-status').textContent=e.message;}finally{editBusy=false;syncEditEmail();}
 };
 
 function settingsKey(){return activeUser?'canal-watch-report-settings:'+activeUser:null;}
