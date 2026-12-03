@@ -193,3 +193,8 @@ Install `setup-v52.sql` in Supabase SQL Editor after v51, then replace `admin/in
 - Usage and receipt exclude expired batches; expiry on today's UK date is allowed. Batches are sorted earliest expiry first, with unknown dates last; the administrator chooses batches manually. The kit is recorded for reference, not an exclusive stock allocation. No automatic conversion from tablets or mL to tests, and no automatic survey deductions.
 - Each submitted group is atomic, locks stock rows in a consistent order, checks revisions, rejects negative balances and duplicate request IDs, and records actor, batch details, movement date and server timestamp. Quantity and unit fields are locked in existing stock records. Archive stock only after appropriate movements have been recorded. History preserves original labels and units. Use a correction movement rather than deleting history.
 - Test on a non-production batch: receive 10, use 3, adjust to 5 with reason, dispose 2 with reason; check final 3 and history. Test insufficient stock, expired usage, simultaneous edits, multi-batch rollback, and signed-out/non-admin denial. Verify report generation and administrator management. SQL and live permissions must be tested in Supabase; no migration has been applied by this package.
+
+
+### Version 52.1 – Sample coverage chart ordering
+
+Sample records per site charts now sort by sample count ascending (lowest to highest, including zero counts), with site name as the alphabetical tie-breaker. Ordering applies across chart groups and to all coverage charts, including the existing PDF export. Counts, percentages, selected-site highlighting and chart appearance are unchanged. No database or inventory changes. Replace index.html, report-charts.js and README.md.
