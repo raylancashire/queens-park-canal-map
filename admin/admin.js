@@ -27,7 +27,7 @@ $('admin-back').onclick=()=>showAdminModule('home');
 function clearAdminList(){
  ++adminRequest;
  closeEdit(); $('admin-edit-status').textContent='';
- $('admin-invite-panel').open=false; $('admin-invite-form').reset(); $('admin-invite-status').textContent='';
+ $('admin-invite-panel').open=false; $('admin-invite-form').reset(); syncInviteMode(); $('admin-invite-status').textContent='';
  $('admin-list-content').hidden=true;
  $('admin-list-rows').replaceChildren();
  $('admin-list-status').textContent='';
@@ -58,17 +58,28 @@ async function loadAdminList(){
 }
 $('admin-refresh').onclick=loadAdminList;
 let invitationBusy=false;
-$('invite-cancel').onclick=()=>{$('admin-invite-form').reset();$('admin-invite-panel').open=false;};
+function syncInviteMode(){ $('invite-send').textContent=$('invite-mode').value==='existing'?'Authorise administrator':'Send invitation'; }
+$('invite-mode').onchange=syncInviteMode;
+$('invite-cancel').onclick=()=>{$('admin-invite-form').reset();syncInviteMode();$('admin-invite-panel').open=false;};
 $('admin-invite-form').onsubmit=async e=>{
  e.preventDefault();
  if(invitationBusy||!allowed||adminRole!=='super_admin'||$('admin-administrators').hidden||$('admin-list-content').hidden||!e.target.reportValidity())return;
  const email=$('invite-email').value.trim(),display_name=$('invite-name').value.trim(),role=$('invite-role').value;
  if(!display_name||!email||!['admin','super_admin'].includes(role))return;
- if(!window.confirm('Send an administrator invitation to '+email+' with role '+role+'?'))return;
+ const existing=$('invite-mode').value==='existing';
+ if(!window.confirm((existing?'Authorise existing account ':'Send an administrator invitation to ')+email+' with role '+role+'?'))return;
  const ticket=adminRequest, sessionGeneration=generation;
  const current=()=>ticket===adminRequest&&generation===sessionGeneration&&allowed&&adminRole==='super_admin'&&!$('admin-administrators').hidden;
- invitationBusy=true;$('invite-send').disabled=true;$('admin-invite-status').textContent='Sending invitation…';
+ invitationBusy=true;$('invite-send').disabled=true;$('admin-invite-status').textContent=existing?'Authorising account…':'Sending invitation…';
  try{
+  if(existing){
+   const {error}=await client.rpc('authorise_canal_watch_admin',{p_email:email,p_display_name:display_name,p_role:role});
+   if(error)throw error;
+   if(!current())return;
+   await loadAdminList();
+   if(generation===sessionGeneration&&allowed&&adminRole==='super_admin'&&!$('admin-administrators').hidden)$('admin-invite-status').textContent='Existing account authorised. No invitation sent.';
+   return;
+  }
   const {data,error}=await client.functions.invoke('manage-canal-watch-admins',{body:{action:'invite',email,display_name,role}});
   if(!current())return;
   if(error){let message='Invitation outcome uncertain. Check Supabase Authentication and administrator records before retrying.';try{const body=await error.context?.json();if(typeof body?.error==='string')message=body.error;}catch{}throw Error(message);}
@@ -86,6 +97,7 @@ function openEdit(r,rows){
  editingAdmin=r;$('edit-name').value=r.display_name;$('edit-role').value=r.role;$('edit-active').checked=r.active===true;
  const protectedAccount=r.active===true&&r.role==='super_admin'&&rows.filter(x=>x.active===true&&x.role==='super_admin').length===1;
  $('edit-role').disabled=protectedAccount;$('edit-active').disabled=protectedAccount;
+ $('edit-delete').disabled=protectedAccount||r.user_id===activeUser; $('edit-reset').disabled=!r.active;
  $('edit-protection').textContent=protectedAccount?'Last active Super Administrator: name can be edited, but access level and status are protected.':'';
  $('admin-edit-status').textContent='';$('admin-edit-form').hidden=false;$('edit-name').focus();
 }
@@ -107,6 +119,33 @@ $('admin-edit-form').onsubmit=async e=>{
  }catch(error){if(current())$('admin-edit-status').textContent=error.message||'Unable to save changes. Refresh the list before retrying.';}
  finally{editBusy=false;$('edit-save').disabled=false;}
 };
+
+
+async function extraAdminAction(action){
+ if(editBusy||!editingAdmin||!allowed||adminRole!=='super_admin'||$('admin-administrators').hidden)return;
+ const target=editingAdmin, ticket=adminRequest, sessionGeneration=generation;
+ const current=()=>ticket===adminRequest&&generation===sessionGeneration&&allowed&&adminRole==='super_admin'&&!$('admin-administrators').hidden;
+ if(action==='delete'&&(target.user_id===activeUser||$('edit-delete').disabled))return;
+ if(action==='reset'&&!target.active)return;
+ if(!window.confirm(action==='delete'?'Permanently remove Canal Watch administrator access for '+target.display_name+'? The shared login will remain.':'Send a password reset email to '+target.display_name+'? This is for the shared login.'))return;
+ editBusy=true;for(const id of ['edit-save','edit-delete','edit-reset','edit-cancel'])$(id).disabled=true;
+ $('admin-edit-status').textContent=action==='delete'?'Removing administrator…':'Requesting password reset…';
+ try{
+  if(action==='delete'){
+   const {error}=await client.rpc('delete_canal_watch_admin',{p_user_id:target.user_id});if(error)throw error;
+   if(!current())return;await loadAdminList();
+   if(generation===sessionGeneration&&allowed&&adminRole==='super_admin'&&!$('admin-administrators').hidden)$('admin-edit-status').textContent='Administrator removed. Shared login retained.';
+  }else{
+   const {data:email,error}=await client.rpc('canal_watch_admin_email',{p_user_id:target.user_id});if(error)throw error;
+   if(!current())return;if(typeof email!=='string'||!email)throw Error('No confirmed email found.');
+   const result=await client.auth.resetPasswordForEmail(email,{redirectTo:'https://raylancashire.github.io/queens-park-canal-map/admin/'});if(result.error)throw result.error;
+   if(current())$('admin-edit-status').textContent='Password reset requested. Ask the recipient to check their inbox.';
+  }
+ }catch(e){if(current())$('admin-edit-status').textContent=e.message||'Request failed. Refresh before retrying.';}
+ finally{editBusy=false;$('edit-save').disabled=$('edit-cancel').disabled=false;if(editingAdmin===target){$('edit-delete').disabled=target.user_id===activeUser||($('edit-role').disabled&&$('edit-active').disabled);$('edit-reset').disabled=!target.active;}}
+}
+$('edit-delete').onclick=()=>extraAdminAction('delete');
+$('edit-reset').onclick=()=>extraAdminAction('reset');
 
 function settingsKey(){return activeUser?'canal-watch-report-settings:'+activeUser:null;}
 function saveSettings(){const key=settingsKey();if(!allowed||!key)return;try{sessionStorage.setItem(key,JSON.stringify({site:$('site').value,agency:$('agency').value,custom:$('custom-agency').value,from:$('date-from').value,to:$('date-to').value,datesOpen:$('report-period-panel').open,chartsOpen:$('chart-options-panel').open,metrics:[...document.querySelectorAll('[name="chart-metric"]:checked')].map(e=>e.value)}));}catch(e){/* Storage may be disabled. */}}
