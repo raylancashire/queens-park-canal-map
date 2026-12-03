@@ -31,7 +31,7 @@ function clearAdminList(){
  $('admin-list-content').hidden=true;
  $('admin-list-rows').replaceChildren();
  $('admin-list-status').textContent='';
- for(const id of ['admin-total','admin-active','admin-inactive','admin-super'])$(id).textContent='0';
+ for(const id of ['admin-total','admin-active','admin-inactive','admin-super','admin-pending'])$(id).textContent='0';
  $('admin-refresh').disabled=false;
 }
 async function loadAdminList(){
@@ -42,12 +42,18 @@ async function loadAdminList(){
  const current=()=>ticket===adminRequest&&sessionGeneration===generation&&allowed&&adminRole==='super_admin'&&!$('admin-administrators').hidden;
  $('admin-list-status').textContent='Loading administrators…';
  try{
-  const {data,error}=await client.functions.invoke('manage-canal-watch-admins',{body:{action:'list'}});
+  const {data,error}=await client.rpc('canal_watch_admin_status');
   if(!current())return;
-  if(error){let message='Unable to load administrator accounts.';try{const body=await error.context?.json();if(typeof body?.error==='string')message=body.error;}catch{}throw Error(message);}
-  if(!data?.success||!Array.isArray(data.administrators))throw Error('Unexpected response from the administrator service.');
-  const rows=data.administrators;
-  for(const r of rows){const tr=document.createElement('tr');const date=new Date(r.created_at);for(const value of [r.display_name,r.role==='super_admin'?'Super Administrator':r.role==='admin'?'Administrator':'Unknown role',r.active===true?'Active':'Inactive',Number.isNaN(date.getTime())?'—':date.toLocaleDateString('en-GB',{timeZone:'Europe/London'})]){const td=document.createElement('td');td.textContent=value??'—';tr.append(td);}const td=document.createElement('td'), b=document.createElement('button');b.type='button';b.textContent='Edit';b.onclick=()=>openEdit(r,rows);td.append(b);tr.append(td);$('admin-list-rows').append(tr);}
+  if(error)throw error;
+  if(!Array.isArray(data))throw Error('Unexpected response from the administrator service.');
+  const rows=data;
+  for(const r of rows){
+   const tr=document.createElement('tr'), name=document.createElement('td');
+   const strong=document.createElement('strong'), email=document.createElement('small');strong.textContent=r.display_name;email.textContent=r.email||'No email';name.append(strong,email);tr.append(name);
+   for(const value of [r.role==='super_admin'?'Super Administrator':'Administrator',r.active?'Active':'Inactive',!r.auth_exists?'Login missing':r.email_confirmed_at?'Confirmed':'Awaiting confirmation',formatAccountDate(r.invited_at),formatAccountDate(r.last_sign_in_at),formatAccountDate(r.created_at)]){const td=document.createElement('td');td.textContent=value;tr.append(td);}
+   const td=document.createElement('td'), b=document.createElement('button');b.type='button';b.textContent='Edit';b.onclick=()=>openEdit(r,rows);td.append(b);tr.append(td);$('admin-list-rows').append(tr);
+  }
+  $('admin-pending').textContent=rows.filter(r=>r.auth_exists&&!r.email_confirmed_at).length;
   $('admin-total').textContent=rows.length;
   $('admin-active').textContent=rows.filter(r=>r.active===true).length;
   $('admin-inactive').textContent=rows.filter(r=>r.active!==true).length;
@@ -57,16 +63,28 @@ async function loadAdminList(){
  }catch(e){if(current()){$('admin-list-status').textContent=e.message;}}
 }
 $('admin-refresh').onclick=loadAdminList;
-let invitationBusy=false;
-function syncInviteMode(){ $('invite-send').textContent=$('invite-mode').value==='existing'?'Authorise administrator':'Send invitation'; }
-$('invite-mode').onchange=syncInviteMode;
+let invitationBusy=false, checkedEmail=null, emailState=null, emailCheckTicket=0;
+function formatAccountDate(value){if(!value)return '—';const date=new Date(value);return Number.isNaN(date.getTime())?'—':date.toLocaleString('en-GB',{timeZone:'Europe/London',dateStyle:'short',timeStyle:'short'});}
+function syncInviteMode(){++emailCheckTicket;checkedEmail=null;emailState=null;$('invite-send').disabled=true;$('invite-send').textContent='Check account first';$('invite-check-status').textContent='';$('invite-check').disabled=false;}
+$('invite-email').oninput=syncInviteMode;
+$('invite-check').onclick=async()=>{
+ if(invitationBusy||!allowed||adminRole!=='super_admin'||$('admin-administrators').hidden||$('admin-list-content').hidden||!$('invite-email').reportValidity())return;
+ syncInviteMode();const ticket=emailCheckTicket, request=adminRequest, session=generation, email=$('invite-email').value.trim();
+ const current=()=>ticket===emailCheckTicket&&request===adminRequest&&session===generation&&allowed&&adminRole==='super_admin'&&!$('admin-administrators').hidden&&email===$('invite-email').value.trim();
+ $('invite-check').disabled=true;$('invite-check-status').textContent='Checking account…';
+ try{const {data,error}=await client.rpc('canal_watch_check_email',{p_email:email});if(error)throw error;if(!current())return;
+ const messages={new:'No existing account found. An invitation is required.',existing:'Confirmed existing account found. No invitation needed; existing login retained.',administrator:'Already a Canal Watch administrator. Use Edit to change or reactivate access.',unconfirmed:'Existing unconfirmed login. Resolve confirmation in Supabase Authentication before authorising.',unavailable:'Account is not eligible for authorisation.'};
+ if(!messages[data?.state])throw Error('Unexpected account status.');checkedEmail=email;emailState=data.state;$('invite-check-status').textContent=messages[emailState];$('invite-send').disabled=!['new','existing'].includes(emailState);$('invite-send').textContent=emailState==='new'?'Send invitation':emailState==='existing'?'Authorise existing account':'Account not eligible';
+ }catch(e){if(current())$('invite-check-status').textContent=e.message||'Unable to check account.';}finally{if(current())$('invite-check').disabled=false;}
+};
 $('invite-cancel').onclick=()=>{$('admin-invite-form').reset();syncInviteMode();$('admin-invite-panel').open=false;};
 $('admin-invite-form').onsubmit=async e=>{
  e.preventDefault();
  if(invitationBusy||!allowed||adminRole!=='super_admin'||$('admin-administrators').hidden||$('admin-list-content').hidden||!e.target.reportValidity())return;
  const email=$('invite-email').value.trim(),display_name=$('invite-name').value.trim(),role=$('invite-role').value;
  if(!display_name||!email||!['admin','super_admin'].includes(role))return;
- const existing=$('invite-mode').value==='existing';
+ if(email!==checkedEmail||!['new','existing'].includes(emailState))return;
+ const existing=emailState==='existing';
  if(!window.confirm((existing?'Authorise existing account ':'Send an administrator invitation to ')+email+' with role '+role+'?'))return;
  const ticket=adminRequest, sessionGeneration=generation;
  const current=()=>ticket===adminRequest&&generation===sessionGeneration&&allowed&&adminRole==='super_admin'&&!$('admin-administrators').hidden;
@@ -80,6 +98,7 @@ $('admin-invite-form').onsubmit=async e=>{
    if(generation===sessionGeneration&&allowed&&adminRole==='super_admin'&&!$('admin-administrators').hidden)$('admin-invite-status').textContent='Existing account authorised. No invitation sent.';
    return;
   }
+  const preflight=await client.rpc('canal_watch_check_email',{p_email:email});if(preflight.error)throw preflight.error;if(!current())return;if(preflight.data?.state!=='new')throw Error('Account status changed. Check the email again before continuing.');
   const {data,error}=await client.functions.invoke('manage-canal-watch-admins',{body:{action:'invite',email,display_name,role}});
   if(!current())return;
   if(error){let message='Invitation outcome uncertain. Check Supabase Authentication and administrator records before retrying.';try{const body=await error.context?.json();if(typeof body?.error==='string')message=body.error;}catch{}throw Error(message);}
@@ -87,7 +106,7 @@ $('admin-invite-form').onsubmit=async e=>{
   await loadAdminList();
   if(generation===sessionGeneration&&allowed&&adminRole==='super_admin'&&!$('admin-administrators').hidden)$('admin-invite-status').textContent='Invitation sent. The recipient can use Forgotten your password? to set a password after accepting the invitation.';
  }catch(e){if(current())$('admin-invite-status').textContent=e.message+' Check existing accounts before retrying.';}
- finally{invitationBusy=false;$('invite-send').disabled=false;}
+ finally{invitationBusy=false;syncInviteMode();}
 };
 
 
@@ -97,7 +116,7 @@ function openEdit(r,rows){
  editingAdmin=r;$('edit-name').value=r.display_name;$('edit-role').value=r.role;$('edit-active').checked=r.active===true;
  const protectedAccount=r.active===true&&r.role==='super_admin'&&rows.filter(x=>x.active===true&&x.role==='super_admin').length===1;
  $('edit-role').disabled=protectedAccount;$('edit-active').disabled=protectedAccount;
- $('edit-delete').disabled=protectedAccount||r.user_id===activeUser; $('edit-reset').disabled=!r.active;
+ $('edit-delete').disabled=protectedAccount||r.user_id===activeUser; $('edit-reset').disabled=!r.active||!r.email_confirmed_at;$('edit-resend').hidden=!(r.active&&r.auth_exists&&r.invited_at&&!r.email_confirmed_at);$('edit-resend').disabled=false;
  $('edit-protection').textContent=protectedAccount?'Last active Super Administrator: name can be edited, but access level and status are protected.':'';
  $('admin-edit-status').textContent='';$('admin-edit-form').hidden=false;$('edit-name').focus();
 }
@@ -142,10 +161,18 @@ async function extraAdminAction(action){
    if(current())$('admin-edit-status').textContent='Password reset requested. Ask the recipient to check their inbox.';
   }
  }catch(e){if(current())$('admin-edit-status').textContent=e.message||'Request failed. Refresh before retrying.';}
- finally{editBusy=false;$('edit-save').disabled=$('edit-cancel').disabled=false;if(editingAdmin===target){$('edit-delete').disabled=target.user_id===activeUser||($('edit-role').disabled&&$('edit-active').disabled);$('edit-reset').disabled=!target.active;}}
+ finally{editBusy=false;$('edit-save').disabled=$('edit-cancel').disabled=false;if(editingAdmin===target){$('edit-delete').disabled=target.user_id===activeUser||($('edit-role').disabled&&$('edit-active').disabled);$('edit-reset').disabled=!target.active||!target.email_confirmed_at;}}
 }
 $('edit-delete').onclick=()=>extraAdminAction('delete');
 $('edit-reset').onclick=()=>extraAdminAction('reset');
+$('edit-resend').onclick=async()=>{
+ if(editBusy||!editingAdmin||!allowed||adminRole!=='super_admin'||$('admin-administrators').hidden||$('edit-resend').hidden)return;
+ const target=editingAdmin, ticket=adminRequest, session=generation;
+ const current=()=>ticket===adminRequest&&session===generation&&allowed&&adminRole==='super_admin'&&!$('admin-administrators').hidden;
+ if(!window.confirm('Resend invitation to '+target.email+'?'))return;
+ editBusy=true;$('edit-resend').disabled=true;$('admin-edit-status').textContent='Requesting invitation…';
+ try{const {data,error}=await client.functions.invoke('resend-canal-watch-invite',{body:{user_id:target.user_id}});if(error){let message=error.message;try{const body=await error.context?.json();message=body?.error||message;}catch{}throw Error(message);}if(!data?.success)throw Error('Unexpected response. Check Auth logs before retrying.');if(!current())return;await loadAdminList();if(session===generation&&allowed&&adminRole==='super_admin'&&!$('admin-administrators').hidden)$('admin-edit-status').textContent='Invitation requested. Delivery is not confirmed; check the recipient inbox.';}catch(e){if(current())$('admin-edit-status').textContent=e.message;}finally{editBusy=false;$('edit-resend').disabled=false;}
+};
 
 function settingsKey(){return activeUser?'canal-watch-report-settings:'+activeUser:null;}
 function saveSettings(){const key=settingsKey();if(!allowed||!key)return;try{sessionStorage.setItem(key,JSON.stringify({site:$('site').value,agency:$('agency').value,custom:$('custom-agency').value,from:$('date-from').value,to:$('date-to').value,datesOpen:$('report-period-panel').open,chartsOpen:$('chart-options-panel').open,metrics:[...document.querySelectorAll('[name="chart-metric"]:checked')].map(e=>e.value)}));}catch(e){/* Storage may be disabled. */}}
