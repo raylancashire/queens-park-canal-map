@@ -198,3 +198,7 @@ Install `setup-v52.sql` in Supabase SQL Editor after v51, then replace `admin/in
 ### Version 52.1 – Sample coverage chart ordering
 
 Sample records per site charts now sort by sample count ascending (lowest to highest, including zero counts), with site name as the alphabetical tie-breaker. Ordering applies across chart groups and to all coverage charts, including the existing PDF export. Counts, percentages, selected-site highlighting and chart appearance are unchanged. No database or inventory changes. Replace index.html, report-charts.js and README.md.
+
+### Version 52.2 – Dual-axis chart legend spacing
+
+Oxygen saturation and dissolved oxygen temperature-overlay legends now measure the first label before positioning the second, with a separate legend row when needed. Chart axes, data, colours and sample coverage ordering remain unchanged. Replace index.html, report-charts.js and README.md. No database changes.
