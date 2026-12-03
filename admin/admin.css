@@ -74,3 +74,14 @@
 
 /* v49 administrator edit sections and accessible status colours */
 #admin-edit-form .edit-section{border-top:1px solid #dce5df;margin-top:16px;padding-top:16px}#admin-edit-form .edit-section h4{margin:0 0 8px}#admin-edit-form .edit-actions{display:flex;flex-wrap:wrap;gap:6px}#admin-edit-form .edit-actions button{margin:0}#admin-edit-form .edit-note{font-size:.875rem;color:#58685e;margin:8px 0 0}#edit-email-status{margin:0 0 10px}.email-status-confirmed{color:#17643c;font-weight:600}.email-status-pending{color:#855400;font-weight:600}.email-status-missing{color:#9b2929;font-weight:600}
+
+/* Shared report organisation list (v50). */
+.org-entry,.org-row{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}
+.org-entry>input,.org-row>input{flex:1 1 220px;min-width:0;width:auto}
+.org-check{display:inline-flex;align-items:center;gap:.35rem;white-space:nowrap;margin:0}
+.org-check input{width:auto;margin:0}
+#org-manager{max-width:700px;margin:.75rem 0}
+#org-list{display:grid;gap:.5rem;margin-top:.75rem;max-height:22rem;overflow:auto}
+.org-row{padding:.35rem 0;border-bottom:1px solid #d5e0d8}
+.org-remove{background:white;color:#a31e1e;border:1px solid #a31e1e}
+#org-status{font-size:.9rem}
