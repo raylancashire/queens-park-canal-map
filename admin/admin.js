@@ -21,6 +21,7 @@ function showAdminModule(name){
  $('admin-back').hidden=name==='home';
  if(name==='administrators')loadAdminList();else clearAdminList();
  if(name==='reports'&&activeUser)loadOrganisations(generation);
+ if(name==='inventory')CanalInventory.load();else CanalInventory.clear();
 }
 for(const tile of document.querySelectorAll('[data-admin-target]'))tile.addEventListener('click',()=>showAdminModule(tile.dataset.adminTarget));
 $('admin-back').onclick=()=>showAdminModule('home');
@@ -222,4 +223,5 @@ $('generate').onclick=async()=>{if(!allowed||$('generate').disabled||orgBusy)ret
 async function outputPDF(){if(!allowed||$('pdf').disabled)return;let tab;try{tab=window.open('','_blank');if(!tab)throw Error('Allow pop-ups for this site to view the PDF.');tab.opener=null;const pdf=await CanalPDF.create($('report'));pdf.open({},tab);}catch(e){if(tab&&!tab.closed)tab.close();$('report-status').textContent='PDF error: '+e.message;}}
 $('pdf').onclick=outputPDF;
 $('pdf-download').onclick=async()=>{if(!allowed||$('pdf-download').disabled)return;try{const root=$('report'),name=CanalPDF.filename(root),pdf=await CanalPDF.create(root);if(allowed)pdf.download(name);}catch(e){$('report-status').textContent='PDF error: '+e.message;}};$('csv').onclick=()=>{if(allowed)CanalReport.download(selected());};
+CanalInventory.init(client,()=>allowed);
 if(client){client.auth.onAuthStateChange((event,session)=>{if(event==='PASSWORD_RECOVERY'){recovering=true;++generation;lock();$('login').hidden=true;$('logout').hidden=true;$('recovery').hidden=false;$('status').textContent='Choose a new password (at least 12 characters).';return;}if(event==='SIGNED_IN'&&allowed&&activeUser&&session?.user?.id===activeUser){const id=activeUser;setTimeout(()=>{if(allowed&&activeUser===id)recheckCurrentUser(id);},0);return;}if(['SIGNED_OUT','SIGNED_IN','INITIAL_SESSION'].includes(event))setTimeout(check,0);});}else{$('status').textContent='Authentication library could not load. Refresh the page.';}

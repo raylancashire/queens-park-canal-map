@@ -175,3 +175,11 @@ Live test: add an example organisation, generate a report, refresh and select it
 ## Version 50.1 – Compact report controls
 
 The organisation, date range and chart measurement panels use consistent widths (up to 760px), borders and 12px gaps. Empty organisation status messages no longer occupy layout space; actual success and error messages remain visible. Replace `index.html`, `admin.css` and `README.md` only. No JavaScript, database, report output or Edge Function changes.
+
+## Version 51 — Test Kit Inventory
+
+Apply `setup-v51.sql` in Supabase first (requires the existing `is_canal_watch_admin()` function), then upload `index.html`, `admin.js`, `admin.css`, `inventory.js` and this README to the existing `admin/` folder. Report version remains 50.1 because reporting code is unchanged. No Edge Function changes.
+
+Both active Canal Watch administrator roles can read, add and edit inventory; anonymous users, unrelated Survey Scheduler users and inactive administrators are denied by RLS. No permanent deletion is exposed: retire equipment or archive stock instead. The database starts empty. Enter a unique reference for each kit and each stock batch. Quantities are manually maintained in their selected unit; remaining quantity cannot exceed the original batch quantity. Create a separate batch for replenishments. Revision checks protect against accidental overwrites by the UI; refresh if a conflict occurs. Purchase cost is in GBP. Low stock is at or below the user-entered threshold; the expiry window is 30 days using UK dates. Dashboard counts exclude archived/retired records. Allocation is free text, not a link to the Survey Scheduler. No stock history, automated deductions, or cross-unit capacity estimates are implemented yet.
+
+Live test: create a test kit and a stock batch, edit each, refresh and check persistence on another device; test duplicate references, invalid quantities, expiry flags, archive/retire and restore. Verify normal administrator access, inactive/anonymous denial, and existing reports and administrator tools. SQL and live authentication must be tested in the target project.
