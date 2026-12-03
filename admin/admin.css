@@ -85,3 +85,14 @@
 .org-row{padding:.35rem 0;border-bottom:1px solid #d5e0d8}
 .org-remove{background:white;color:#a31e1e;border:1px solid #a31e1e}
 #org-status{font-size:.9rem}
+
+/* v50.1 – consistent report panel widths and compact spacing. */
+#admin-reports .controls{gap:12px}
+#admin-reports #org-manager,
+#admin-reports #report-period-panel,
+#admin-reports #chart-options-panel{width:100%;max-width:760px;min-width:0;margin:0;padding:12px;border:1px solid #ccd9d0;border-radius:8px}
+#org-manager>summary{cursor:pointer;font-weight:700;color:#246348}
+#org-manager>summary:focus-visible{outline:2px solid #246348;outline-offset:4px}
+#org-status{margin:0;overflow-wrap:anywhere}
+#org-status:empty{display:none}
+#org-manager>label,#org-manager>label input{min-width:0;max-width:100%}

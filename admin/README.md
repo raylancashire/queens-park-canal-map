@@ -170,3 +170,8 @@ Run `setup-v50.sql` in the Supabase SQL Editor before deploying the four updated
 In Water-quality reports, choose Other agency or organisation, enter a name, and tick Save to list to store it when Generate report is clicked. Leaving the box unticked uses the name once. If saving fails, the report is not generated until the issue is resolved or the box is unticked. Manage organisations includes a filter, refresh, inline rename and confirmed removal. The list is shared across devices; refresh it to see edits from another administrator. Previously downloaded reports are unaffected. If the database cannot be reached, custom one-off report recipients remain available. Existing chart, PDF and report rendering scripts are unchanged. Session settings retain the selected recipient when possible.
 
 Live test: add an example organisation, generate a report, refresh and select it; rename it, generate again, remove it, and check on another authorised device. Check duplicate rejection and ordinary administrator permissions, and confirm existing reports/PDFs still work. SQL and browser integration require live verification.
+
+
+## Version 50.1 – Compact report controls
+
+The organisation, date range and chart measurement panels use consistent widths (up to 760px), borders and 12px gaps. Empty organisation status messages no longer occupy layout space; actual success and error messages remain visible. Replace `index.html`, `admin.css` and `README.md` only. No JavaScript, database, report output or Edge Function changes.
