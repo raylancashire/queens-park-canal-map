@@ -107,3 +107,6 @@
 #pdf-output-panel>summary{cursor:pointer;font-weight:700;color:#246348}#pdf-output-panel>summary:focus-visible{outline:2px solid #246348;outline-offset:4px}
 #pdf-output-options{border:0;padding:12px 0 0;margin:0;min-width:0}#pdf-output-options label{display:flex;flex-direction:row;align-items:center;gap:8px;margin:0 0 8px}#pdf-output-options input{flex-shrink:0;width:auto;margin:0}#pdf-output-options p{font-size:13px;color:#58685e;margin:8px 0 0}
 #inv-alerts h3{margin:22px 0 8px}#inv-alerts p{max-width:900px}#inv-alerts .table-wrap{margin-bottom:12px}#inv-alerts a{overflow-wrap:anywhere}#inv-alerts[hidden],#inv-main-table[hidden]{display:none!important}
+
+/* Data quality review */
+.quality-counts{margin:16px 0}.quality-critical{color:#a32626;font-weight:600}.quality-warning{color:#865500;font-weight:600}.quality-advisory{color:#456478}#admin-quality td{overflow-wrap:anywhere}#admin-quality .inv-toolbar select{max-width:100%}
