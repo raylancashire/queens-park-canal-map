@@ -39,9 +39,9 @@ function inspect(csv,today){
    const k=entries[0],v=raw[k],display=CanalReport.measurementText(v,p),parsed=CanalReport.value(display,p),numeric=/^-?\d+(?:\.\d+)?$/.test(v)?Number(v):null;
    r.coverage.push({j,valid:parsed!==null&&Number.isFinite(parsed)});
    if(parsed!==null&&Number.isFinite(parsed))coverage[j].valid++;
-   if(p[0]==='Nitrate'&&CanalReport.nitrateBand(v))add(r,'Advisory','Spreadsheet-formatted nitrate band',`${v} interpreted as ${display} mg/L; verify and correct source formatting.`);
    if(['Nitrate','Phosphate'].includes(p[0])){
     const midKey=p[0].toLowerCase()+'_mid',mid=raw[midKey],band=display.replace(/[–—]/g,'-').replace(/\s/g,''),m=band.match(/^(\d+(?:\.\d+)?)-(\d+(?:\.\d+)?)$/);
+    if(p[0]==='Nitrate'&&CanalReport.nitrateBand(v)&&(mid===undefined||mid===''))add(r,'Warning','Nitrate conversion unverified',`${v} interpreted as ${display} mg/L; no stored midpoint to verify the conversion.`);
     if(m&&mid!==undefined&&mid!==''){const expected=(Number(m[1])+Number(m[2]))/2;if(!Number.isFinite(Number(mid))||Math.abs(Number(mid)-expected)>1e-8)add(r,'Warning','Nutrient midpoint mismatch',`${p[0]}: ${display} mg/L; stored ${mid}; expected ${expected} mg/L. Verify source.`);}
    }
    if(numeric!==null&&numeric<0&&!['Temperature','pH'].includes(p[0]))add(r,'Critical','Negative measurement',`${p[0]}: ${v} ${p[1]}`);
