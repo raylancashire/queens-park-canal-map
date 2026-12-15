@@ -1,7 +1,17 @@
 'use strict';
 const $=id=>document.getElementById(id);
-const client=window.supabase?.createClient('https://jjepxsrvqcwprjwcxekj.supabase.co','sb_publishable_zhLETs1BxtRGVUVpG_o2UA_jdjmraIS',{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
-let recovering=false;
+const authURL='https://jjepxsrvqcwprjwcxekj.supabase.co', authKey='sb_publishable_zhLETs1BxtRGVUVpG_o2UA_jdjmraIS';
+// Capture the implicit email callback before Supabase can consume its fragment.
+function readPasswordLink(location){
+ const hash=new URLSearchParams(location.hash.slice(1)), query=new URLSearchParams(location.search);
+ const type=hash.get('type');
+ if(hash.has('error')||hash.has('error_code')||query.has('error')||query.has('error_code'))return {error:true};
+ if(type!=='invite'&&type!=='recovery')return null;
+ return {type,access:hash.get('access_token'),refresh:hash.get('refresh_token')};
+}
+let passwordLink=readPasswordLink(window.location), recovering=!!passwordLink, setupClient=null, setupUser=null, setupBusy=false;
+if(passwordLink){const clean=new URL(window.location.href);clean.hash='';for(const key of ['error','error_code','error_description'])clean.searchParams.delete(key);window.history.replaceState(null,'',clean.pathname+clean.search);}
+const client=window.supabase?.createClient(authURL,authKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:!passwordLink,flowType:'implicit'}});
 let adminRole=null, adminRequest=0, editingAdmin=null, editBusy=false;
 function syncAdminTile(){ $('admin-management-tile').hidden=adminRole!=='super_admin'; }
 let generation=0,allowed=false,records=[],activeUser=null,checkingUser=null;
@@ -10,7 +20,56 @@ function lock(){clearOrganisations();adminRole=null;syncAdminTile();clearAdminLi
 async function check(){if(recovering)return;const ticket=++generation;lock();$('login').hidden=true;$('logout').hidden=true;$('status').textContent='Checking access…';try{const {data,error}=await client.auth.getUser();if(ticket!==generation)return;if(error||!data.user){$('login').hidden=false;$('status').textContent='Sign in with your authorised email address.';return;}$('logout').hidden=false;const result=await client.from('canal_watch_admins').select('display_name,active,role').eq('user_id',data.user.id).eq('active',true).maybeSingle();if(ticket!==generation)return;if(result.error)throw result.error;if(!result.data){$('status').textContent='This account is not authorised for Canal Watch administration.';return;}adminRole=result.data.role;syncAdminTile();allowed=true;$('dashboard').hidden=false;$('status').textContent='Signed in: '+result.data.display_name;const response=await fetch('../freshwater.csv',{cache:'no-store'});if(!response.ok)throw Error('CSV HTTP '+response.status);const loaded=CanalReport.parse(await response.text());if(ticket!==generation||!allowed)return;records=loaded;activeUser=data.user.id;for(const site of CanalReport.sitesFor(records))$('site').add(new Option(site,site));await loadOrganisations(ticket);if(ticket!==generation||!allowed)return;restoreSettings();resetReport();}catch(e){if(ticket===generation)$('status').textContent='Unable to complete setup: '+e.message;}}
 $('login').addEventListener('submit',async e=>{e.preventDefault();const button=e.target.querySelector('button');button.disabled=true;try{const {error}=await client.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)$('status').textContent=error.message;else{$('password').value='';await check();}}catch(e){$('status').textContent=e.message;}finally{button.disabled=false;}});
 $('reset').onclick=async()=>{if(!$('email').reportValidity())return;const button=$('reset');button.disabled=true;try{const {error}=await client.auth.resetPasswordForEmail($('email').value.trim(),{redirectTo:'https://raylancashire.github.io/queens-park-canal-map/admin/'});$('status').textContent=error?error.message:'If eligible, check your email for the password setup link.';}catch(e){$('status').textContent=e.message;}finally{button.disabled=false;}};
-$('recovery').onsubmit=async e=>{e.preventDefault();const button=e.target.querySelector('button');button.disabled=true;try{const {error}=await client.auth.updateUser({password:$('new-password').value});if(error)throw error;$('new-password').value='';$('recovery').hidden=true;recovering=false;await check();}catch(e){$('status').textContent=e.message;}finally{button.disabled=false;}};
+function clearPasswordFields(){for(const id of ['new-password','confirm-password']){$(id).value='';$(id).type='password';}$('show-passwords').checked=false;}
+function failPasswordLink(message){setupClient=null;setupUser=null;passwordLink=null;clearPasswordFields();$('recovery').hidden=true;$('password-link-error').hidden=false;$('password-link-message').textContent=message;$('login').hidden=true;$('logout').hidden=true;$('status').textContent='Password setup could not continue.';}
+async function verifySetupAccount(){
+ const {data,error}=await setupClient.auth.getUser();
+ if(error||!data?.user||data.user.id!==setupUser.id)throw Error('The password setup session is no longer valid.');
+ if(passwordLink.type==='invite'){
+  const result=await setupClient.from('canal_watch_admins').select('user_id,active').eq('user_id',setupUser.id).eq('active',true).maybeSingle();
+  if(result.error||!result.data)throw Error('This invitation does not have active Canal Watch administrator access. Contact your Super Administrator.');
+ }
+ return data.user;
+}
+async function openPasswordLink(){
+ ++generation;lock();$('login').hidden=true;$('logout').hidden=true;$('status').textContent='Checking your email link…';
+ if(passwordLink.error||!passwordLink.access||!passwordLink.refresh){failPasswordLink('The invitation or password reset link is invalid, expired or already used. Request a fresh link or use Forgotten your password if your account is already confirmed.');return;}
+ try{
+  // A separate in-memory client prevents an existing browser login from being used for this password change.
+  setupClient=window.supabase.createClient(authURL,authKey,{auth:{storageKey:'canal-watch-password-setup',persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,flowType:'implicit'}});
+  const result=await setupClient.auth.setSession({access_token:passwordLink.access,refresh_token:passwordLink.refresh});
+  passwordLink.access=null;passwordLink.refresh=null;
+  if(result.error||!result.data?.session||!result.data?.user)throw Error('The email link is invalid or expired. Request a fresh link.');
+  setupUser=result.data.user;await verifySetupAccount();
+  $('password-setup-email').textContent=setupUser.email||'';
+  $('password-setup-title').textContent=passwordLink.type==='invite'?'Welcome to Canal Watch – create your password':'Reset your password';
+  $('password-setup-intro').textContent=passwordLink.type==='invite'?'Your invitation has been accepted. Create a password to complete your account setup.':'Choose a new password for your shared Canal Watch login.';
+  $('password-save').textContent=passwordLink.type==='invite'?'Set password and continue':'Save password and continue';
+  $('recovery').hidden=false;$('status').textContent='Choose a password of at least 12 characters.';
+ }catch(e){failPasswordLink(e.message||'Unable to verify the email link.');}
+}
+$('show-passwords').onchange=()=>{for(const id of ['new-password','confirm-password'])$(id).type=$('show-passwords').checked?'text':'password';};
+$('password-link-back').onclick=()=>{window.location.replace(window.location.pathname);};
+$('password-cancel').onclick=()=>{if(!setupBusy){clearPasswordFields();failPasswordLink('Password setup cancelled. If your email has been confirmed, use Forgotten your password to finish setup.');}};
+$('recovery').onsubmit=async e=>{
+ e.preventDefault();if(setupBusy||!recovering||!setupClient||!setupUser||!passwordLink||$('recovery').hidden)return;
+ const password=$('new-password').value;
+ if(password.length<12||password!==$('confirm-password').value){$('status').textContent='Enter at least 12 characters and make sure both passwords match.';return;}
+ setupBusy=true;$('password-save').disabled=true;$('password-cancel').disabled=true;
+ let saved=false;
+ try{
+  await verifySetupAccount();
+  const {data,error}=await setupClient.auth.updateUser({password});if(error)throw error;
+  if(data?.user?.id!==setupUser.id)throw Error('Unexpected account response. Use password recovery to check your account.');
+  saved=true;clearPasswordFields();
+  const {data:sessionData,error:sessionError}=await setupClient.auth.getSession();
+  const session=sessionData?.session;
+  if(sessionError||!session||session.user.id!==setupUser.id)throw Error('Password saved. Sign in with your new password.');
+  const result=await client.auth.setSession({access_token:session.access_token,refresh_token:session.refresh_token});
+  if(result.error||result.data?.user?.id!==setupUser.id)throw Error('Password saved. Sign in with your new password.');
+  setupClient=null;setupUser=null;passwordLink=null;recovering=false;$('recovery').hidden=true;await check();
+ }catch(e){if(saved)failPasswordLink('Your password was saved. Return to the Administration Centre, sign out of any other account and sign in with your new password.');else $('status').textContent=e.message||'Unable to save password.';}finally{setupBusy=false;$('password-save').disabled=false;$('password-cancel').disabled=false;}
+};
 $('logout').onclick=async()=>{try{const key=settingsKey();if(key)sessionStorage.removeItem(key);}catch(e){}++generation;lock();const {error}=await client.auth.signOut();if(error){$('status').textContent=error.message;return;}await check();};
 
 function showAdminModule(name){
@@ -108,7 +167,7 @@ $('admin-invite-form').onsubmit=async e=>{
   if(error){let message='Invitation outcome uncertain. Check Supabase Authentication and administrator records before retrying.';try{const body=await error.context?.json();if(typeof body?.error==='string')message=body.error;}catch{}throw Error(message);}
   if(!data?.success)throw Error('Unexpected response. Check Supabase before retrying.');
   await loadAdminList();
-  if(generation===sessionGeneration&&allowed&&adminRole==='super_admin'&&!$('admin-administrators').hidden)$('admin-invite-status').textContent='Invitation sent. The recipient can use Forgotten your password? to set a password after accepting the invitation.';
+  if(generation===sessionGeneration&&allowed&&adminRole==='super_admin'&&!$('admin-administrators').hidden)$('admin-invite-status').textContent='Invitation requested. The recipient can create a password after accepting the email invitation. Delivery is not confirmed.';
  }catch(e){if(current())$('admin-invite-status').textContent=e.message+' Check existing accounts before retrying.';}
  finally{invitationBusy=false;syncInviteMode();}
 };
@@ -235,4 +294,12 @@ $('pdf-download').onclick=async()=>{if(!allowed||$('pdf-download').disabled||pdf
 $('csv').onclick=()=>{if(allowed)CanalReport.download(selected());};
 CanalInventory.init(client,()=>allowed);
 CanalQuality.init(()=>allowed);
-if(client){client.auth.onAuthStateChange((event,session)=>{if(event==='PASSWORD_RECOVERY'){recovering=true;++generation;lock();$('login').hidden=true;$('logout').hidden=true;$('recovery').hidden=false;$('status').textContent='Choose a new password (at least 12 characters).';return;}if(event==='SIGNED_IN'&&allowed&&activeUser&&session?.user?.id===activeUser){const id=activeUser;setTimeout(()=>{if(allowed&&activeUser===id)recheckCurrentUser(id);},0);return;}if(['SIGNED_OUT','SIGNED_IN','INITIAL_SESSION'].includes(event))setTimeout(check,0);});}else{$('status').textContent='Authentication library could not load. Refresh the page.';}
+if(client){
+ client.auth.onAuthStateChange((event,session)=>{
+  if(recovering)return;
+  if(event==='PASSWORD_RECOVERY'){recovering=true;setTimeout(()=>{++generation;lock();failPasswordLink('This password recovery link format is not supported here. Request a fresh password reset email.');},0);return;}
+  if(event==='SIGNED_IN'&&allowed&&activeUser&&session?.user?.id===activeUser){const id=activeUser;setTimeout(()=>{if(allowed&&activeUser===id)recheckCurrentUser(id);},0);return;}
+  if(['SIGNED_OUT','SIGNED_IN','INITIAL_SESSION'].includes(event))setTimeout(check,0);
+ });
+ if(passwordLink)openPasswordLink();
+}else{$('status').textContent='Authentication library could not load. Refresh the page.';}
