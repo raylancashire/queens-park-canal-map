@@ -2,7 +2,7 @@
 const CanalArchive=(()=>{
  const $=id=>document.getElementById(id), BUCKET='canal-watch-report-archive', TABLE='canal_watch_report_archive';
  const LIMIT=20*1024*1024, FIELDS='id,title,recipient,site,report_period,report_date,sample_count,created_by_name,created_at,notes,state';
- let db, allowed=()=>false, superAdmin=()=>false, request=0, rows=[], selected=null, inFlight=false;
+ let db, allowed=()=>false, superAdmin=()=>false, request=0, rows=[], monthlyReports=null, selected=null, inFlight=false;
  const storage=()=>db.storage.from(BUCKET);
  const message=text=>{$('archive-status').textContent=text;};
  const active=()=>allowed()&&!$('admin-archive').hidden;
@@ -11,19 +11,35 @@ const CanalArchive=(()=>{
  function uk(value){const date=new Date(value);return Number.isFinite(date.getTime())?date.toLocaleString('en-GB',{timeZone:'Europe/London',dateStyle:'medium',timeStyle:'short'}):'—';}
  async function rpc(name,args){const {data,error}=await db.rpc(name,args);if(error)throw Error(error.message||'Archive request failed');return data;}
  function clear(){
-  ++request;rows=[];selected=null;inFlight=false;
+  ++request;rows=[];monthlyReports=null;selected=null;inFlight=false;
   $('archive-edit').hidden=true;$('archive-edit').reset();$('archive-search').value='';$('archive-state').value='ready';
   $('archive-rows').replaceChildren();$('archive-count').textContent='';$('archive-refresh').disabled=false;message('');
  }
  function button(label,handler){const b=document.createElement('button');b.type='button';b.textContent=label;b.disabled=inFlight;b.onclick=handler;return b;}
  function cell(tr,text){const td=document.createElement('td');td.textContent=text;tr.append(td);return td;}
+ function matchesView(r,state,reports){return state==='monthly'?r.state==='ready'&&!!reports?.has(r.id):r.state===state;}
+ function reportingMonth(value){
+  if(!/^\d{4}-(0[1-9]|1[0-2])-01$/.test(String(value)))return '';
+  const date=new Date(value+'T12:00:00Z');
+  return Number.isFinite(date.getTime())?date.toLocaleDateString('en-GB',{month:'long',year:'numeric',timeZone:'UTC'}):'';
+ }
+ function monthlyLabel(run){
+  if(!run)return '';
+  const month=reportingMonth(run.month_start);
+  return month?'Reporting month: '+month+' · Revision '+run.revision:'';
+ }
+ function searchMatches(r,q,reports){
+  return !q||[r.title,r.recipient,r.site,r.report_period,r.report_date,r.created_by_name,r.notes,uk(r.created_at),monthlyLabel(reports?.get(r.id))].join(' ').toLowerCase().includes(q);
+ }
  function render(){
   if(!active())return;
   const q=$('archive-search').value.trim().toLowerCase(), state=$('archive-state').value;
-  const shown=rows.filter(r=>r.state===state&&(!q||[r.title,r.recipient,r.site,r.report_period,r.report_date,r.created_by_name,r.notes,uk(r.created_at)].join(' ').toLowerCase().includes(q)));
+  const shown=rows.filter(r=>matchesView(r,state,monthlyReports)&&searchMatches(r,q,monthlyReports));
   const out=$('archive-rows');out.replaceChildren();$('archive-count').textContent=shown.length+' report'+(shown.length===1?'':'s')+' shown';
   for(const r of shown){
    const tr=document.createElement('tr'), name=cell(tr,r.title), date=document.createElement('small');
+   const label=monthlyLabel(monthlyReports?.get(r.id));
+   if(label){const month=document.createElement('small');month.textContent=label;name.append(month);}
    date.textContent='Report date: '+r.report_date;name.append(date);
    cell(tr,r.recipient);const scope=cell(tr,r.site), period=document.createElement('small');period.textContent=r.report_period+' · '+r.sample_count+' samples';scope.append(period);
    const owner=cell(tr,r.created_by_name), saved=document.createElement('small');saved.textContent=uk(r.created_at);owner.append(saved);
@@ -39,14 +55,14 @@ const CanalArchive=(()=>{
    }
    out.append(tr);
   }
-  if(!shown.length){const tr=document.createElement('tr'),td=cell(tr,state==='draft'?'No incomplete saves.':state==='removed'?'No removed reports.':'No matching archived reports.');td.colSpan=6;out.append(tr);}
+  if(!shown.length){const tr=document.createElement('tr'),td=cell(tr,state==='draft'?'No incomplete saves.':state==='removed'?'No removed reports.':state==='monthly'?(monthlyReports===null?(inFlight?'Loading monthly reports…':'Unable to load monthly report links. Try Refresh archive.'):'No matching monthly reports.'):'No matching archived reports.');td.colSpan=6;out.append(tr);}
  }
  async function load(keepFilters=false){
   if(!active())return;
   if(!keepFilters){$('archive-search').value='';$('archive-state').value='ready';}
   const removed=$('archive-removed-option');removed.hidden=!superAdmin();removed.disabled=!superAdmin();
   if(!superAdmin()&&$('archive-state').value==='removed')$('archive-state').value='ready';
-  const ticket=++request;rows=[];selected=null;inFlight=true;$('archive-edit').hidden=true;$('archive-refresh').disabled=true;render();message('Loading archived reports…');
+  const ticket=++request;rows=[];monthlyReports=null;selected=null;inFlight=true;$('archive-edit').hidden=true;$('archive-refresh').disabled=true;render();message('Loading archived reports…');
   try{
    const pageSize=200, loaded=[];
    for(let offset=0;;offset+=pageSize){
@@ -54,7 +70,23 @@ const CanalArchive=(()=>{
     if(ticket!==request||!active())return;if(error)throw Error(error.message);
     loaded.push(...(data||[]));if((data||[]).length<pageSize)break;
    }
-   rows=loaded;message('Report archive loaded.');return true;
+   rows=loaded;
+   // Use the persistent archive ID link recorded by the monthly worker.
+   // Titles may be renamed; do not infer report type from editable text.
+   try{
+    const reports=new Map();
+    for(let offset=0;;offset+=pageSize){
+     const {data,error}=await db.from('cw_monthly_runs').select('archive_id,month_start,revision').eq('state','ready').not('archive_id','is',null).order('id',{ascending:true}).range(offset,offset+pageSize-1);
+     if(ticket!==request||!active())return;if(error)throw Error(error.message);
+     for(const r of data||[])if(r.archive_id)reports.set(r.archive_id,r);
+     if((data||[]).length<pageSize)break;
+    }
+    monthlyReports=reports;message('Report archive loaded.');
+   }catch{
+    if(ticket!==request||!active())return;
+    monthlyReports=null;message('Report archive loaded. Monthly report filter unavailable; try Refresh archive.');
+   }
+   return true;
   }catch(e){if(ticket===request&&active())message('Unable to load archive: '+e.message+' Check that the v55 SQL setup has been completed.');return false;}
   finally{if(ticket===request&&active()){inFlight=false;$('archive-refresh').disabled=false;render();}}
  }

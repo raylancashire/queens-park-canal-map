@@ -295,3 +295,7 @@ Report Archive > Show now includes View monthly reports. It displays active arch
 ### v56.2 — Monthly PDF comparison table widths
 
 The automatic monthly PDF now gives the date range a dedicated wide column and keeps its UK-formatted dates together. Parameter names have more room and the three comparison periods share the remaining space evenly. Existing non-monthly table layouts, report archive filter, chart selections, data, header/footer and CSV exports are unchanged. Existing archived files remain immutable: queue the previous month again to produce a revised PDF. No Supabase or GitHub Actions workflow changes are required; the worker loads the new shared PDF renderer at the next run.
+
+### v56.3 — Reporting month and revision in Report Archive
+
+Every archived automated monthly report now shows its reporting month (for example November 2026), revision number, and separate generation date beneath the report name. The exact match is the existing monthly run's archive_id, linked to the archive record's id. The displayed month and revision are taken from that linked run, rather than parsed from the report name, so changes to report titles cannot misclassify a report. Search supports the readable month and revision; the v56.1 monthly-only filter remains available. The original stored PDF/CSV and archive names are unchanged, and manual reports have no artificial monthly designation. No SQL or workflow changes are required.
