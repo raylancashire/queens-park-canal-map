@@ -1,7 +1,7 @@
 'use strict';
 const CanalQuality=(()=>{
 const $=id=>document.getElementById(id);
-let runId=0, result=null, allowed=()=>false;
+let runId=0, summaryId=0, result=null, allowed=()=>false;
 const norm=s=>String(s??'').trim().replace(/\s+/g,' ').toLowerCase();
 const siteName=s=>String(s??'').trim().replace(/^Grand Union Canal\s*-\s*/i,'').replace(/\s+/g,' ');
 function parseTime(s){const m=String(s).trim().match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?(?:\s*(AM|PM))?$/i);if(!m)return '';let h=Number(m[1]);const min=Number(m[2]),sec=Number(m[3]||0);if(min>59||sec>59||(m[4]?(h<1||h>12):h>23))return '';if(m[4])h=h%12+(m[4].toUpperCase()==='PM'?12:0);return [h,min,sec].map(n=>String(n).padStart(2,'0')).join(':');}
@@ -58,6 +58,43 @@ function inspect(csv,today){
  for(const g of names.values())if(new Set(g.map(r=>r.raw['Site Name'])).size>1)for(const r of g)add(r,'Advisory','Site naming variation','Source spellings: '+[...new Set(g.map(x=>x.raw['Site Name']))].join(' / '));
  return {rows,issues,coverage,missingColumns:params.filter((p,i)=>!present[i].length).map(p=>p[0])};
 }
+// Dashboard counts always use the unfiltered source, never the review's selected site or severity.
+function dashboardSummary(scan){
+ const issues=scan.issues, flagged=new Set(issues.map(i=>i.row)).size;
+ const critical=issues.filter(i=>i.severity==='Critical').length;
+ const warning=issues.filter(i=>i.severity==='Warning').length;
+ const advisory=issues.filter(i=>i.severity==='Advisory').length;
+ if(!scan.rows.length)return {state:'empty',text:'No sample records'};
+ if(!flagged)return {state:'good',text:'No records flagged'};
+ const details=[critical&&critical+' critical',warning&&warning+' warning'+(warning===1?'':'s'),advisory&&advisory+' advisor'+(advisory===1?'y':'ies')].filter(Boolean).join(', ');
+ return {state:critical?'critical':warning?'warning':'advisory',text:flagged+' record'+(flagged===1?' needs':'s need')+' review · '+details};
+}
+function summaryStatus(state,text){
+ const tile=$('quality-dashboard-tile'),status=$('quality-dashboard-status');
+ if(tile)tile.dataset.qualityState=state;
+ if(status)status.textContent=text;
+}
+function resetSummary(){++summaryId;summaryStatus('idle','Not checked');}
+function londonToday(){
+ const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/London',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
+ const part=k=>parts.find(x=>x.type===k).value;
+ return part('year')+'-'+part('month')+'-'+part('day');
+}
+async function fetchScan(){
+ const response=await fetch('../freshwater.csv',{cache:'no-store'});
+ if(!response.ok)throw Error('CSV HTTP '+response.status);
+ return inspect(await response.text(),londonToday());
+}
+function applySummary(scan,ticket){
+ if(ticket!==summaryId||!allowed())return;
+ const {state,text}=dashboardSummary(scan);summaryStatus(state,text);
+}
+async function refreshSummary(){
+ if(!allowed())return;
+ const ticket=++summaryId;summaryStatus('checking','Checking data…');
+ try{applySummary(await fetchScan(),ticket);}
+ catch(e){if(ticket===summaryId&&allowed())summaryStatus('error','Unable to check data');}
+}
 function clear(){++runId;result=null;$('quality-results').replaceChildren();$('quality-coverage').replaceChildren();$('quality-status').textContent='';$('quality-run').disabled=false;$('quality-site').replaceChildren(new Option('All sites',''));$('quality-severity').value='all';$('quality-check').replaceChildren(new Option('All checks',''));$('quality-record-filter').value='all';for(const k of ['total','clean','flagged','critical','warning','advisory'])$('quality-'+k).textContent='—';}
 function render(){
  if(!result||!allowed())return;
@@ -84,6 +121,22 @@ function render(){
  }
  $('quality-status').textContent=(recordFilter==='clean'?`${values.clean} records without flags.`:`${visible.length} findings shown.`)+' Counts above reflect the selected site, all severities. '+(result.missingColumns.length?'Not currently collected (no source column): '+result.missingColumns.join(', ')+'.':'All report parameter columns recognised.');
 }
-async function load(){if(!allowed())return;clear();const ticket=runId;$('quality-run').disabled=true;$('quality-status').textContent='Checking source records…';try{const response=await fetch('../freshwater.csv',{cache:'no-store'});if(!response.ok)throw Error('CSV HTTP '+response.status);const csv=await response.text();if(ticket!==runId||!allowed())return;const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/London',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const part=k=>today.find(x=>x.type===k).value;result=inspect(csv,`${part('year')}-${part('month')}-${part('day')}`);for(const s of [...new Set(result.rows.map(r=>r.site||'(Missing site)'))].sort((a,b)=>a.localeCompare(b)))$('quality-site').add(new Option(s,s));render();}catch(e){if(ticket===runId)$('quality-status').textContent='Unable to check records: '+e.message;}finally{if(ticket===runId)$('quality-run').disabled=false;}}
+async function load(){
+ if(!allowed())return;
+ clear();const ticket=runId,summaryTicket=++summaryId;
+ $('quality-run').disabled=true;$('quality-status').textContent='Checking source records…';summaryStatus('checking','Checking data…');
+ try{
+  const scan=await fetchScan();
+  if(ticket!==runId||!allowed())return;
+  result=scan;applySummary(scan,summaryTicket);
+  for(const s of [...new Set(result.rows.map(r=>r.site||'(Missing site)'))].sort((a,b)=>a.localeCompare(b)))$('quality-site').add(new Option(s,s));
+  render();
+ }catch(e){
+  if(ticket===runId&&allowed()){
+   $('quality-status').textContent='Unable to check records: '+e.message;
+   if(summaryTicket===summaryId)summaryStatus('error','Unable to check data');
+  }
+ }finally{if(ticket===runId)$('quality-run').disabled=false;}
+}
 function init(check){allowed=check;$('quality-run').onclick=load;$('quality-site').onchange=render;$('quality-severity').onchange=()=>{$('quality-record-filter').value='all';render();};$('quality-check').onchange=render;for(const b of document.querySelectorAll('[data-quality-summary]'))b.onclick=()=>{const k=b.dataset.qualitySummary;$('quality-record-filter').value=['clean','flagged'].includes(k)?k:'all';$('quality-severity').value=({critical:'Critical',warning:'Warning',advisory:'Advisory'})[k]||'all';$('quality-check').value='';render();};}
-return {inspect,init,load,clear};})();
+return {inspect,init,load,clear,refreshSummary,resetSummary,dashboardSummary};})();

@@ -261,3 +261,11 @@ Validation: JavaScript syntax, unique HTML IDs, and nine mocked session scenario
 ### Version 54.5 - Administrator summary alignment (17 December 2026)
 
 Replace admin.css, index.html and README.md in admin/ over v54.4. The administrator summary cards align their counts at the bottom of each grid row even when labels wrap. Existing responsive column layout, account calculations, authentication, reporting and inventory are unchanged. The stylesheet cache identifier is refreshed. No SQL, Edge Function or JavaScript updates.
+
+### Version 54.6 - Data Quality dashboard status (17 December 2026)
+
+Replace index.html, admin.css, admin.js, quality.js and README.md in admin/ over v54.5. The Data Quality Review count buttons align their numbers at the bottom of each grid row, preserving existing filters. Its dashboard tile scans the full original freshwater.csv automatically after administrator authorisation and on returning to the dashboard. Opening the review or running its checks also updates the dashboard status using the same unfiltered scan. It displays distinct flagged records and finding severity counts; critical findings use red, warnings amber, and advisory-only findings blue-grey. A successful scan without findings, empty source, checking and unavailable source are distinct states. It does not imply source data is verified or automatically correct anything. Sign-out invalidates pending status requests. Existing check rules, review filters, report parser, authentication, inventory and database are unchanged. Cache identifiers refreshed for changed scripts and CSS.
+
+Live test: sign in, confirm dashboard counts match the full Data Quality Review, select a site or severity and return to the dashboard, confirm all-site counts remain, run checks again, verify sign-out and normal administrator access. Check summary figure alignment on desktop and mobile.
+
+Validation: JavaScript syntax and mocked requests with the real v54.2 report parser passed for clean, warning, critical, advisory-only, empty source, fetch failure, sign-out cancellation, superseded scan and all-site status after site filtering. Live visual and authentication testing remains outstanding.

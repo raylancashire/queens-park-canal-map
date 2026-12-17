@@ -120,3 +120,16 @@
 /* Administrator summary: align count baselines across each grid row. */
 #admin-list-content .admin-counts > div{display:flex;flex-direction:column;gap:4px}
 #admin-list-content .admin-counts > div > strong{margin-top:auto}
+
+/* v54.6 quality summary buttons and dashboard status */
+.quality-counts > button{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.quality-counts > button > strong{margin-top:auto}
+#quality-dashboard-status{font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+#quality-dashboard-tile[data-quality-state="good"] #quality-dashboard-status{color:#17643c}
+#quality-dashboard-tile[data-quality-state="warning"]{border-color:#b98028;background:#fff8ea}
+#quality-dashboard-tile[data-quality-state="warning"] #quality-dashboard-status{color:#865500}
+#quality-dashboard-tile[data-quality-state="critical"]{border-color:#a32626;background:#fff2f2}
+#quality-dashboard-tile[data-quality-state="critical"] #quality-dashboard-status{color:#a32626}
+#quality-dashboard-tile[data-quality-state="advisory"] #quality-dashboard-status{color:#456478}
+#quality-dashboard-tile[data-quality-state="error"] #quality-dashboard-status{color:#a32626}
+#quality-dashboard-tile[data-quality-state="warning"]:hover,#quality-dashboard-tile[data-quality-state="critical"]:hover{border-color:#246348}
