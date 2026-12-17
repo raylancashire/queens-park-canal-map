@@ -83,7 +83,7 @@ function showAdminModule(name){
  if(name==='reports'&&activeUser)loadOrganisations(generation);
  if(name==='inventory')CanalInventory.load();else CanalInventory.clear();
  if(name==='quality')CanalQuality.load();else CanalQuality.clear();
- if(name==='archive')CanalArchive.load();else CanalArchive.clear();
+ if(name==='archive'){CanalArchive.load();CanalMonthly.load();}else {CanalArchive.clear();CanalMonthly.clear();}
 }
 for(const tile of document.querySelectorAll('[data-admin-target]'))tile.addEventListener('click',()=>showAdminModule(tile.dataset.adminTarget));
 $('admin-back').onclick=()=>{showAdminModule('home');if(allowed)CanalQuality.refreshSummary();};
@@ -263,7 +263,7 @@ $('org-refresh').onclick=()=>loadOrganisations();
 function settingsKey(){return activeUser?'canal-watch-report-settings:'+activeUser:null;}
 function saveSettings(){const key=settingsKey();if(!allowed||!key)return;try{sessionStorage.setItem(key,JSON.stringify({site:$('site').value,agency:$('agency').value,custom:$('custom-agency').value,recipient:recipient(),from:$('date-from').value,to:$('date-to').value,datesOpen:$('report-period-panel').open,chartsOpen:$('chart-options-panel').open,pdfOpen:!$('site').value&&$('pdf-output-panel').open,pdfMode:pdfMode(),metrics:[...document.querySelectorAll('[name="chart-metric"]:checked')].map(e=>e.value)}));}catch(e){/* Storage may be disabled. */}}
 function restoreSettings(){try{const key=settingsKey(),v=key&&JSON.parse(sessionStorage.getItem(key));if(!v)return;if([...$('site').options].some(o=>o.value===v.site))$('site').value=v.site;const choice=v.agency==='ea'?(orgs.find(r=>orgKey(r.name)==='environment agency')?.id||'ea'):v.agency;if([...$('agency').options].some(o=>o.value===choice))$('agency').value=choice;else if(v.recipient||v.agency==='ea'){$('agency').value='other';v.custom=v.recipient||'Environment Agency';}$('custom-agency').value=v.custom||'';syncOrgEntry();$('date-from').value=v.from||'';$('date-to').value=v.to||'';$('report-period-panel').open=!!v.datesOpen;$('chart-options-panel').open=!!v.chartsOpen;$('pdf-output-panel').open=!$('site').value&&!!v.pdfOpen;$('pdf-output-options').querySelector('[value="'+(v.pdfMode==='both'&&$('pdf-output-panel').open?'both':'separate')+'"]').checked=true;if(Array.isArray(v.metrics))document.querySelectorAll('[name="chart-metric"]').forEach(e=>e.checked=v.metrics.includes(e.value));}catch(e){/* Keep defaults if stored preferences cannot be read. */}}
-async function recheckCurrentUser(id){if(checkingUser===id)return;checkingUser=id;const ticket=generation;try{const {data,error}=await client.auth.getUser();if(ticket!==generation||activeUser!==id)return;if(error||data.user?.id!==id){await check();return;}const result=await client.from('canal_watch_admins').select('display_name,active,role').eq('user_id',id).eq('active',true).maybeSingle();if(ticket!==generation||activeUser!==id)return;if(result.error||!result.data){await check();return;}if(adminRole!==result.data.role){adminRole=result.data.role;syncAdminTile();clearAdminList();if(!$('admin-administrators').hidden)showAdminModule(adminRole==='super_admin'?'administrators':'home');}}catch(e){if(ticket===generation&&activeUser===id)await check();}finally{if(checkingUser===id)checkingUser=null;}}
+async function recheckCurrentUser(id){if(checkingUser===id)return;checkingUser=id;const ticket=generation;try{const {data,error}=await client.auth.getUser();if(ticket!==generation||activeUser!==id)return;if(error||data.user?.id!==id){await check();return;}const result=await client.from('canal_watch_admins').select('display_name,active,role').eq('user_id',id).eq('active',true).maybeSingle();if(ticket!==generation||activeUser!==id)return;if(result.error||!result.data){await check();return;}if(adminRole!==result.data.role){adminRole=result.data.role;syncAdminTile();clearAdminList();if(!$('admin-archive').hidden)CanalMonthly.load();if(!$('admin-administrators').hidden)showAdminModule(adminRole==='super_admin'?'administrators':'home');}}catch(e){if(ticket===generation&&activeUser===id)await check();}finally{if(checkingUser===id)checkingUser=null;}}
 
 function siteRecords(){return records.filter(r=>!$('site').value||r.site===$('site').value);}
 function period(){return $('report-period-panel').open?{from:$('date-from').value,to:$('date-to').value}:{from:'',to:''};}
@@ -304,6 +304,7 @@ $('archive-save').onclick=async()=>{
 CanalInventory.init(client,()=>allowed);
 CanalQuality.init(()=>allowed);
 CanalArchive.init(client,()=>allowed,()=>adminRole==='super_admin');
+CanalMonthly.init(client,()=>allowed,()=>adminRole==='super_admin');
 if(client){
  client.auth.onAuthStateChange((event,session)=>{
   if(recovering)return;

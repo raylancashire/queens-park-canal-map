@@ -143,3 +143,14 @@
 #archive-edit{max-width:650px}#archive-edit label{margin:10px 0}
 #archive-edit textarea{font:inherit;padding:9px 12px;border:1px solid #9ab3a3;border-radius:7px;max-width:100%}
 #archive-status:empty,#archive-count:empty{display:none}
+
+/* Monthly reporting */
+#monthly-panel{margin:1rem 0;padding:.75rem;border:1px solid #c5d5cb;border-radius:8px}
+#monthly-panel fieldset{border:0;padding:0;margin:.6rem 0}
+#monthly-panel legend{font-weight:600;margin-bottom:.5rem}
+.monthly-fields,.monthly-metrics,.monthly-actions{display:flex;flex-wrap:wrap;gap:.65rem 1rem;align-items:center}
+.monthly-fields input[type=number]{max-width:6rem}
+.monthly-fields input:not([type=number]){max-width:24rem}
+.monthly-metrics label{display:flex;align-items:center;gap:.25rem}
+.monthly-metrics{margin:.7rem 0}
+#monthly-panel .table-wrap{margin-top:.7rem}
