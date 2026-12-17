@@ -116,3 +116,7 @@
 
 /* v54.4 invitation and recovery password setup */
 #recovery,#password-link-error{max-width:640px}#recovery label{margin:12px 0}#recovery input:not([type=checkbox]){width:100%}#recovery .password-show{flex-direction:row;align-items:center}#recovery .password-actions{display:flex;flex-wrap:wrap;gap:10px}#password-setup-email{overflow-wrap:anywhere}@media print{#password-link-error{display:none!important}}
+
+/* Administrator summary: align count baselines across each grid row. */
+#admin-list-content .admin-counts > div{display:flex;flex-direction:column;gap:4px}
+#admin-list-content .admin-counts > div > strong{margin-top:auto}
