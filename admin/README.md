@@ -287,3 +287,11 @@ After SQL succeeds, upload the six supplied files in the package's `admin/` fold
 ## v56 — Automated monthly reports (17 December 2026)
 
 Report Archive now includes Automated monthly reports, backed by a dedicated GitHub Actions workflow and scoped Supabase worker. Default: previous calendar month, all sites, one PDF and matching CSV, Queen's Park Trust, Nitrate / Phosphate / Turbidity charts, day 7. The schedule is disabled until configured and tested. Includes month-on-month and year-on-year descriptive comparisons, site coverage, quality screening and run history. Super Administrators can configure the schedule and queue a new revision; other active administrators have read-only access. See INSTALL-v56.md in the distribution for deployment and limitations. The Survey Scheduler and FreshWater Watch source records are unaffected.
+
+### v56.1 — Monthly report archive filter
+
+Report Archive > Show now includes View monthly reports. It displays active archived automated monthly reports and all retained successful revisions, identified by their database archive links (including reports whose titles were edited). Active reports, Incomplete saves and the Super Administrator's Removed reports view remain unchanged. Search works within every view. Failed and queued monthly runs remain in the separate monthly run history; they are not archived reports. If monthly links cannot load, ordinary archive views still work. Requires the existing v56 setup; no SQL changes or workflow changes.
+
+### v56.2 — Monthly PDF comparison table widths
+
+The automatic monthly PDF now gives the date range a dedicated wide column and keeps its UK-formatted dates together. Parameter names have more room and the three comparison periods share the remaining space evenly. Existing non-monthly table layouts, report archive filter, chart selections, data, header/footer and CSV exports are unchanged. Existing archived files remain immutable: queue the previous month again to produce a revised PDF. No Supabase or GitHub Actions workflow changes are required; the worker loads the new shared PDF renderer at the next run.
