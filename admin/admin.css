@@ -133,3 +133,13 @@
 #quality-dashboard-tile[data-quality-state="advisory"] #quality-dashboard-status{color:#456478}
 #quality-dashboard-tile[data-quality-state="error"] #quality-dashboard-status{color:#a32626}
 #quality-dashboard-tile[data-quality-state="warning"]:hover,#quality-dashboard-tile[data-quality-state="critical"]:hover{border-color:#246348}
+
+/* v55 Report Archive */
+.archive-toolbar{display:flex;flex-wrap:wrap;align-items:end;gap:12px;margin:12px 0}
+.archive-toolbar label{min-width:0;max-width:100%}.archive-toolbar input,.archive-toolbar select{max-width:100%}
+#admin-archive .table-wrap{max-width:100%}#admin-archive table{min-width:750px}
+#archive-rows td{overflow-wrap:anywhere}#archive-rows small{display:block;color:#58685e;margin-top:4px}
+#archive-rows .archive-actions{min-width:185px}.archive-actions button{margin:2px;padding:5px 8px;font-size:13px}
+#archive-edit{max-width:650px}#archive-edit label{margin:10px 0}
+#archive-edit textarea{font:inherit;padding:9px 12px;border:1px solid #9ab3a3;border-radius:7px;max-width:100%}
+#archive-status:empty,#archive-count:empty{display:none}
