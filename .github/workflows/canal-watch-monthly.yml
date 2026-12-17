@@ -1,0 +1,39 @@
+name: Canal Watch monthly report
+on:
+  schedule:
+    - cron: '17 9 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: canal-watch-monthly
+  cancel-in-progress: false
+jobs:
+  monthly:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check if a report is due
+        id: claim
+        run: node automation/monthly-report.mjs claim
+        env:
+          CW_MONTHLY_TOKEN: ${{ secrets.CW_MONTHLY_TOKEN }}
+      - name: Install report dependencies
+        if: steps.claim.outputs.run == 'true'
+        run: |
+          npm install --prefix automation --no-audit --no-fund --ignore-scripts playwright@1.57.0 pdfmake@0.2.20 @supabase/supabase-js@2
+          automation/node_modules/.bin/playwright install --with-deps chromium
+      - name: Generate and archive report
+        if: steps.claim.outputs.run == 'true'
+        run: node automation/monthly-report.mjs generate
+        env:
+          CW_MONTHLY_TOKEN: ${{ secrets.CW_MONTHLY_TOKEN }}
+      - name: Record failed attempt
+        if: failure() && steps.claim.outputs.run == 'true'
+        run: node automation/monthly-report.mjs fail
+        env:
+          CW_MONTHLY_TOKEN: ${{ secrets.CW_MONTHLY_TOKEN }}
