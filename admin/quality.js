@@ -95,7 +95,7 @@ async function refreshSummary(){
  try{applySummary(await fetchScan(),ticket);}
  catch(e){if(ticket===summaryId&&allowed())summaryStatus('error','Unable to check data');}
 }
-function clear(){++runId;result=null;$('quality-results').replaceChildren();$('quality-coverage').replaceChildren();$('quality-status').textContent='';$('quality-run').disabled=false;$('quality-site').replaceChildren(new Option('All sites',''));$('quality-severity').value='all';$('quality-check').replaceChildren(new Option('All checks',''));$('quality-record-filter').value='all';for(const k of ['total','clean','flagged','critical','warning','advisory'])$('quality-'+k).textContent='—';}
+function clear(preserveSite=false){++runId;result=null;$('quality-results').replaceChildren();$('quality-coverage').replaceChildren();$('quality-status').textContent='';$('quality-run').disabled=false;if(!preserveSite)$('quality-site').replaceChildren(new Option('All sites',''));$('quality-severity').value='all';$('quality-check').replaceChildren(new Option('All checks',''));$('quality-record-filter').value='all';for(const k of ['total','clean','flagged','critical','warning','advisory'])$('quality-'+k).textContent='—';}
 function render(){
  if(!result||!allowed())return;
  const site=$('quality-site').value,sev=$('quality-severity').value,recordFilter=$('quality-record-filter').value;
@@ -119,17 +119,23 @@ function render(){
    const wrap=document.createElement('div');wrap.className='table-wrap';const table=document.createElement('table'),thead=document.createElement('thead'),hr=document.createElement('tr');for(const v of ['Site','Sample date / time (UK)','Record ID / number','Details']){const th=document.createElement('th');th.textContent=v;hr.append(th);}thead.append(hr);table.append(thead);const tb=document.createElement('tbody');for(const i of group){const tr=document.createElement('tr');for(const v of [i.site,i.date,i.id||'Record '+i.row,i.detail]){const td=document.createElement('td');td.textContent=v;tr.append(td);}tb.append(tr);}table.append(tb);wrap.append(table);detail.append(wrap);section.append(detail);
   }body.append(section);
  }
- $('quality-status').textContent=(recordFilter==='clean'?`${values.clean} records without flags.`:`${visible.length} findings shown.`)+' Counts above reflect the selected site, all severities. '+(result.missingColumns.length?'Not currently collected (no source column): '+result.missingColumns.join(', ')+'.':'All report parameter columns recognised.');
+ $('quality-status').textContent=(recordFilter==='clean'?`${values.clean} records without flags.`:`${visible.length} findings shown.`)+' Scope: '+(site||'All sites')+'. Counts above reflect this scope, all severities. '+(result.missingColumns.length?'Not currently collected (no source column): '+result.missingColumns.join(', ')+'.':'All report parameter columns recognised.');
 }
 async function load(){
  if(!allowed())return;
- clear();const ticket=runId,summaryTicket=++summaryId;
+ // Keep the review's site selector during refresh; leaving the module still resets it.
+ clear(true);const ticket=runId,summaryTicket=++summaryId;
  $('quality-run').disabled=true;$('quality-status').textContent='Checking source records…';summaryStatus('checking','Checking data…');
  try{
   const scan=await fetchScan();
   if(ticket!==runId||!allowed())return;
   result=scan;applySummary(scan,summaryTicket);
-  for(const s of [...new Set(result.rows.map(r=>r.site||'(Missing site)'))].sort((a,b)=>a.localeCompare(b)))$('quality-site').add(new Option(s,s));
+  const selector=$('quality-site'),selectedSite=selector.value;
+  const sites=[...new Set(result.rows.map(r=>r.site||'(Missing site)'))].sort((a,b)=>a.localeCompare(b));
+  selector.replaceChildren(new Option('All sites',''),...sites.map(s=>new Option(s,s)));
+  // A removed or renamed site must not silently broaden the review to all sites.
+  if(selectedSite&&!sites.includes(selectedSite))selector.add(new Option(selectedSite+' (no current records)',selectedSite));
+  selector.value=selectedSite;
   render();
  }catch(e){
   if(ticket===runId&&allowed()){

@@ -299,3 +299,8 @@ The automatic monthly PDF now gives the date range a dedicated wide column and k
 ### v56.3 — Reporting month and revision in Report Archive
 
 Every archived automated monthly report now shows its reporting month (for example November 2026), revision number, and separate generation date beneath the report name. The exact match is the existing monthly run's archive_id, linked to the archive record's id. The displayed month and revision are taken from that linked run, rather than parsed from the report name, so changes to report titles cannot misclassify a report. Search supports the readable month and revision; the v56.1 monthly-only filter remains available. The original stored PDF/CSV and archive names are unchanged, and manual reports have no artificial monthly designation. No SQL or workflow changes are required.
+
+
+### v56.4 — Preserve Data Quality Review sampling site
+
+Running quality checks reloads the original CSV and retains the selected sampling site. Counts, findings and measurement coverage continue to reflect that site; the Administration Centre tile still summarises the complete source. If a selected site disappears from the refreshed CSV, the selection is retained as having no current records, rather than silently switching to All sites. Opening the module afresh retains its previous behaviour (All sites); severity and check-type filters still reset when checks are rerun. No change to quality rules, source data, reports or databases.
