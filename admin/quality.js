@@ -82,14 +82,14 @@ function inspectGPS(rows,head,add){
  }
  return {available,references};
 }
-function gpsLinks(cell,meta){
+function reviewLinks(cell,meta){
  const link=(href,label)=>{
   const a=document.createElement('a');
   a.href=href;a.target='_blank';a.rel='noopener noreferrer';a.textContent=label;
   const line=document.createElement('div');line.append(a);cell.append(line);
  };
  // Open the source website separately so the review remains in place.
- link('https://www.freshwaterwatch.org/','Open FreshWater Watch');
+ link('https://www.freshwaterwatch.org/pages/greener-canalside-water-quality-project','Open FreshWater Watch project');
  // Retain the inferred (or possible swapped) reference map. If there is no
  // reference, keep the recorded-location map when valid coordinates exist.
  const point=meta?.reference||meta?.point;
@@ -104,7 +104,7 @@ function inspect(csv,today){
  const head=rawHead.map(s=>s.trim());
  if(!head.includes('Site Name')||!head.includes('Sample Date'))throw Error('Required source columns Site Name and Sample Date are missing.');
  if(new Set(head).size!==head.length)throw Error('Duplicate CSV column names; source schema needs review.');
- const params=CanalReport.params, issues=[], rows=[], exact=new Map(), times=new Map(), ids=new Map(), names=new Map();
+ const params=CanalReport.params, issues=[], rows=[], exact=new Map(), times=new Map(), days=new Map(), ids=new Map(), names=new Map();
  const present=params.map(p=>CanalReport.sourceColumns(head,p));
  const coverage=params.map((p,i)=>({name:p[0],available:present[i].length>0,recorded:0,valid:0}));
  const add=(r,severity,check,detail,gps)=>issues.push({row:r.index,id:r.id,site:r.site||'(Missing site)',date:r.displayDate||r.date||'—',severity,check,detail,...(gps?{gps}:{})});
@@ -120,6 +120,7 @@ function inspect(csv,today){
   if(!r.date)add(r,'Critical','Missing sampling date','No sample date recorded.');else if(!d)add(r,'Critical','Invalid sampling date',r.date);else if(d>today)add(r,'Critical','Future sampling date',r.date);
   if(r.time&&!explicit)add(r,'Warning','Unrecognised sample time',r.time);
   if(!r.time)add(r,'Advisory','Missing sampling time','Time not recorded; date-only sampling may be intentional.');
+  if(d&&r.site)group(days,JSON.stringify([norm(r.site),d]),r);
   if(d&&time&&r.site)group(times,JSON.stringify([norm(r.site),d,time]),r);
   group(ids,r.id,r);
   group(exact,JSON.stringify(head.filter(k=>k!=='ObjectID').map(k=>raw[k])),r);
@@ -145,7 +146,17 @@ function inspect(csv,today){
  }
  for(const g of ids.values())if(g.length>1)for(const r of g)add(r,'Critical','Repeated ObjectID',`Same source ID in records ${g.map(x=>x.index).join(', ')}.`);
  for(const g of exact.values())if(g.length>1)for(const r of g)add(r,'Warning','Identical sample content',`Matching source fields (excluding ObjectID) in records ${g.map(x=>x.index).join(', ')}; verify independent samples.`);
- for(const g of times.values())if(g.length>1)for(const r of g)add(r,'Warning','Same site/date/time',`Records ${g.map(x=>x.index).join(', ')} share a sample time; may be legitimate replicates.`);
+ // One site/date finding per record; preserve the stronger existing same-time warning.
+ const recordLabel=r=>(r.id?'ID '+r.id+' (row '+r.index+')':'Row '+r.index)+' — '+(parseTime(r.time)|| (r.time?'unrecognised time: '+r.time:'time not recorded'));
+ for(const [key,g] of days)if(g.length>1){
+  const [site,date]=JSON.parse(key);
+  const detail=g.length+' records at this site on '+ukDate(date,'')+': '+g.map(recordLabel).join('; ')+'. ';
+  for(const r of g){
+   const time=parseTime(r.time),matching=time?times.get(JSON.stringify([site,date,time])):null;
+   if(matching&&matching.length>1)add(r,'Warning','Same site/date/time',detail+'This record shares a recorded sample time; verify whether these are independent samples or duplicates.');
+   else add(r,'Advisory','Same site/date',detail+'Same-day repeat sampling may be intentional; check original records before making any correction.');
+  }
+ }
  for(const g of names.values())if(new Set(g.map(r=>r.raw['Site Name'])).size>1)for(const r of g)add(r,'Advisory','Site naming variation','Source spellings: '+[...new Set(g.map(x=>x.raw['Site Name']))].join(' / '));
  const gps=inspectGPS(rows,head,add);
  return {rows,issues,coverage,gps,missingColumns:params.filter((p,i)=>!present[i].length).map(p=>p[0])};
@@ -199,8 +210,8 @@ function render(){
  for(const [k,v] of Object.entries(values))$('quality-'+k).textContent=v;
  for(const button of document.querySelectorAll('[data-quality-summary]'))button.setAttribute('aria-pressed',String(button.dataset.qualitySummary===(recordFilter!=='all'?recordFilter:sev==='all'?'total':sev.toLowerCase())));
  const scoped=all.filter(i=>recordFilter!=='clean'&&(sev==='all'||i.severity===sev));
- const check=$('quality-check'),previous=check.value,checks=[...new Set(scoped.map(i=>i.check))].sort();check.replaceChildren(new Option('All checks',''),...checks.map(c=>new Option(c,c)));if(checks.includes(previous))check.value=previous;
- const visible=scoped.filter(i=>!check.value||i.check===check.value),body=$('quality-results');body.replaceChildren();
+ const check=$('quality-check'),previous=check.value,checks=[...new Set(scoped.map(i=>i.check))];if(checks.includes('Same site/date/time')&&!checks.includes('Same site/date'))checks.push('Same site/date');checks.sort();check.replaceChildren(new Option('All checks',''),...checks.map(c=>new Option(c==='Same site/date'?'Same site/date (all)':c,c)));if(checks.includes(previous))check.value=previous;
+ const visible=scoped.filter(i=>!check.value||i.check===check.value||(check.value==='Same site/date'&&i.check==='Same site/date/time')),body=$('quality-results');body.replaceChildren();
  if(recordFilter==='clean'){
   const list=document.createElement('ul');for(const r of rows.filter(r=>!flagged.has(r.index))){const li=document.createElement('li');li.textContent=`${r.site||'(Missing site)'} · ${r.displayDate||r.date||'—'} · ${r.id||'Record '+r.index}`;list.append(li);}body.append(list);
  }else for(const severity of ['Critical','Warning','Advisory']){
@@ -208,7 +219,7 @@ function render(){
   const section=document.createElement('details');section.open=true;section.className='quality-group';const title=document.createElement('summary');title.className='quality-'+severity.toLowerCase();title.textContent=`${severity} — ${items.length} findings (${new Set(items.map(i=>i.row)).size} records)`;section.append(title);
   for(const name of [...new Set(items.map(i=>i.check))].sort()){
    const group=items.filter(i=>i.check===name),detail=document.createElement('details');detail.className='quality-subgroup';const label=document.createElement('summary');label.textContent=`${name} — ${group.length} findings (${new Set(group.map(i=>i.row)).size} records)`;detail.append(label);
-   const wrap=document.createElement('div');wrap.className='table-wrap';const table=document.createElement('table'),thead=document.createElement('thead'),hr=document.createElement('tr');for(const v of ['Site','Sample date / time (UK)','Record ID / number','Details']){const th=document.createElement('th');th.textContent=v;hr.append(th);}thead.append(hr);table.append(thead);const tb=document.createElement('tbody');for(const i of group){const tr=document.createElement('tr');for(const [j,v] of [i.site,i.date,i.id||'Record '+i.row,i.detail].entries()){const td=document.createElement('td');td.textContent=v;if(j===3&&i.check.startsWith('GPS '))gpsLinks(td,i.gps);tr.append(td);}tb.append(tr);}table.append(tb);wrap.append(table);detail.append(wrap);section.append(detail);
+   const wrap=document.createElement('div');wrap.className='table-wrap';const table=document.createElement('table'),thead=document.createElement('thead'),hr=document.createElement('tr');for(const v of ['Site','Sample date / time (UK)','Record ID / number','Details']){const th=document.createElement('th');th.textContent=v;hr.append(th);}thead.append(hr);table.append(thead);const tb=document.createElement('tbody');for(const i of group){const tr=document.createElement('tr');for(const [j,v] of [i.site,i.date,i.id||'Record '+i.row,i.detail].entries()){const td=document.createElement('td');td.textContent=v;if(j===3&&(i.check.startsWith('GPS ')||['Same site/date','Same site/date/time'].includes(i.check)))reviewLinks(td,i.gps);tr.append(td);}tb.append(tr);}table.append(tb);wrap.append(table);detail.append(wrap);section.append(detail);
   }body.append(section);
  }
  $('quality-status').textContent=(recordFilter==='clean'?`${values.clean} records without flags.`:`${visible.length} findings shown.`)+' Scope: '+(site||'All sites')+'. Counts above reflect this scope, all severities. '+(result.missingColumns.length?'Not currently collected (no source column): '+result.missingColumns.join(', ')+'.':'All report parameter columns recognised.')+(result.gps.available?' GPS: '+rows.filter(r=>r.gps).length+' of '+rows.length+' records have usable coordinates; site discrepancy screening uses a '+GPS_RADIUS+' m threshold.':' GPS checks unavailable: source requires x (longitude) and y (latitude) columns.');

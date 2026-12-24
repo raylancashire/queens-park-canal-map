@@ -318,3 +318,13 @@ Local test on the earlier 64-record CSV: one GPS warning, Paddington Basin Objec
 ### v56.6 — FreshWater Watch link in GPS findings
 
 GPS findings now include an Open FreshWater Watch link (https://www.freshwaterwatch.org/) in a new browser tab or window. For discrepancies the other link remains the inferred reference map; for other findings without an inferred reference, the recorded-location map is retained where coordinates are available. Both links use target="_blank" and rel="noopener noreferrer", preserving the Canal Watch review and its selected site. The source link opens the FreshWater Watch website, not a record-specific editor; sign in and locate the sample using the existing record ID/date. No data quality rules, reports, source records or database settings change.
+
+### v56.7 — Direct FreshWater Watch project link
+
+GPS findings now link directly to the Greener Canalside Water Quality Project (https://www.freshwaterwatch.org/pages/greener-canalside-water-quality-project) in a separate tab/window. The link text is Open FreshWater Watch project. Reference maps, quality checks, source data, review filters and sign-in behaviour are unchanged.
+
+### v56.8 — Same-site, same-date duplicate screening
+
+Data Quality Review now groups records by normalised sampling site name and parsed calendar sample date, not by time. Dates use the existing source US month/day/year or ISO date convention and display in UK format. Dates with invalid or missing site/date fields are not grouped (the existing validation findings remain). Different sample times or missing/unrecognised times on the same day are advisory findings, not proof of duplicates. A record sharing a valid sample time with another record at that site on that day retains the existing Same site/date/time warning. Each affected record receives only one of these two findings; the detailed finding lists all same-day record IDs, row numbers and sample times. The Same site/date (all) Check type filter includes both levels, subject to the selected site and severity. Existing identical-content and repeated-ID checks remain independent.
+
+The Open FreshWater Watch project link is also available for same-day findings and opens in a separate tab. No records are removed, excluded or modified. Future automated monthly reports use the same quality checker. The earlier 64-record sample CSV had zero same-site/date findings; synthetic and mocked UI tests verified different and missing times, same-time warnings, equivalent date formats, normalized names, invalid dates, site selection and the GPS link regression.
