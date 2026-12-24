@@ -7,6 +7,92 @@ const siteName=s=>String(s??'').trim().replace(/^Grand Union Canal\s*-\s*/i,'').
 function parseTime(s){const m=String(s).trim().match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?(?:\s*(AM|PM))?$/i);if(!m)return '';let h=Number(m[1]);const min=Number(m[2]),sec=Number(m[3]||0);if(min>59||sec>59||(m[4]?(h<1||h>12):h>23))return '';if(m[4])h=h%12+(m[4].toUpperCase()==='PM'?12:0);return [h,min,sec].map(n=>String(n).padStart(2,'0')).join(':');}
 function parseDate(s){const m=String(s).trim().match(/^(?:(\d{1,2})\/(\d{1,2})\/(\d{4})|(\d{4})-(\d{2})-(\d{2}))(?:(?:\s+|T)(.+))?$/);if(!m)return {key:'',time:'',suffix:''};const key=m[3]?`${m[3]}-${m[1].padStart(2,'0')}-${m[2].padStart(2,'0')}`:`${m[4]}-${m[5]}-${m[6]}`;return {key:CanalReport.validDateKey(key),time:parseTime(m[7]||''),suffix:m[7]||''};}
 function ukDate(key,time){return key.split('-').reverse().join('/')+(time?' '+time:'');}
+// Operational review thresholds, not official canal boundaries or GPS accuracy standards.
+const GPS_RADIUS=50;
+const gpsValid=(x,y)=>Number.isFinite(x)&&Number.isFinite(y)&&Math.abs(x)<=180&&Math.abs(y)<=90;
+const gpsNumber=s=>s!==''&&/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(s)?Number(s):NaN;
+const gpsLocal=(x,y)=>x>=-0.65&&x<=0.4&&y>=51.25&&y<=51.75;
+const gpsText=p=>p.x.toFixed(6)+', '+p.y.toFixed(6)+' (longitude, latitude)';
+function gpsDistance(a,b){
+ const rad=Math.PI/180,dy=(b.y-a.y)*rad,dx=(b.x-a.x)*rad;
+ const h=Math.sin(dy/2)**2+Math.cos(a.y*rad)*Math.cos(b.y*rad)*Math.sin(dx/2)**2;
+ return 6371008.8*2*Math.asin(Math.sqrt(Math.max(0,Math.min(1,h))));
+}
+function inspectGPS(rows,head,add){
+ const available=head.includes('x')&&head.includes('y'),references=new Map();
+ if(!available)return {available,references};
+ const groups=new Map(),exactLocations=new Map();
+ for(const r of rows){
+  const x=gpsNumber(r.raw.x),y=gpsNumber(r.raw.y),p={x,y};
+  const format='Recorded x: '+(r.raw.x||'missing')+'; y: '+(r.raw.y||'missing')+'.';
+  if(r.raw.x===''||r.raw.y===''){
+   add(r,'Warning','GPS coordinates missing',format+' Check the original sample location.');continue;
+  }
+  if(!gpsValid(x,y)){
+   add(r,'Critical','GPS coordinates invalid',format+' Longitude must be within ±180° and latitude within ±90° (numeric degrees).');continue;
+  }
+  if(x===0&&y===0){
+   add(r,'Warning','GPS location is zero',format+' May be a placeholder rather than a sample location.');continue;
+  }
+  if(!gpsLocal(x,y)&&gpsLocal(y,x)){
+   add(r,'Warning','GPS longitude / latitude possibly reversed',format+' Swapping x and y would place the sample in the broad London monitoring area. Verify at source.',{point:p,reference:{x:y,y:x},referenceLabel:'View possible swapped location'});continue;
+  }
+  r.gps=p;
+  if(!gpsLocal(x,y))add(r,'Advisory','GPS outside broad monitoring area',format+' Outside the approximate London screening envelope; may be a legitimate additional site.',{point:p});
+  if(!r.site)continue;
+  const key=norm(r.site);
+  if(!groups.has(key))groups.set(key,[]);
+  groups.get(key).push(r);
+  const xy=JSON.stringify([x,y]);
+  if(!exactLocations.has(xy))exactLocations.set(xy,[]);
+  exactLocations.get(xy).push(r);
+ }
+ for(const [key,group] of groups){
+  // A dominant cluster needs at least three records and a strict majority.
+  // Use its most central observed point; do not let a distant sample pull the reference away.
+  let best=null;
+  for(const r of group){
+   const distances=group.map(other=>gpsDistance(r.gps,other.gps)).filter(d=>d<=GPS_RADIUS);
+   const candidate={point:r.gps,count:distances.length,sum:distances.reduce((a,b)=>a+b,0)};
+   if(!best||candidate.count>best.count||(candidate.count===best.count&&candidate.sum<best.sum))best=candidate;
+  }
+  if(best.count>=3&&best.count>group.length/2){
+   references.set(key,{...best,site:group[0].site,total:group.length});
+  }else if(group.some((a,i)=>group.slice(i+1).some(b=>gpsDistance(a.gps,b.gps)>GPS_RADIUS))){
+   for(const r of group)add(r,'Advisory','GPS reference uncertain',gpsText(r.gps)+'. Locations for this site differ by more than '+GPS_RADIUS+' m, but no dominant cluster of at least three records exists. Review the group before deciding which location is correct.',{point:r.gps});
+  }
+ }
+ for(const [key,group] of groups){
+  const ref=references.get(key);if(!ref)continue;
+  for(const r of group){
+   const d=gpsDistance(r.gps,ref.point);if(d<=GPS_RADIUS)continue;
+   let nearby=null;
+   for(const [otherKey,other] of references){
+    if(otherKey===key)continue;
+    const distance=gpsDistance(r.gps,other.point);
+    if(distance<=25&&(!nearby||distance<nearby.distance))nearby={site:other.site,distance};
+   }
+   add(r,'Warning','GPS location discrepancy',gpsText(r.gps)+'. Approximately '+Math.round(d).toLocaleString('en-GB')+' m from the inferred site reference ('+gpsText(ref.point)+'; '+ref.count+' of '+ref.total+' usable site records within '+GPS_RADIUS+' m).'+(nearby?' Within '+Math.round(nearby.distance)+' m of the inferred reference for '+nearby.site+'.':'')+' Verify the sampling location in FreshWater Watch.',{point:r.gps,reference:ref.point});
+  }
+ }
+ for(const group of exactLocations.values()){
+  const sites=new Map(group.map(r=>[norm(r.site),r.site]));
+  if(sites.size<2)continue;
+  for(const r of group)add(r,'Advisory','GPS shared by different sites',gpsText(r.gps)+'. Same numeric coordinates used by '+[...sites.values()].join(', ')+'. Verify the site names and locations; shared points may be legitimate.',{point:r.gps});
+ }
+ return {available,references};
+}
+function gpsLinks(cell,meta){
+ if(!meta)return;
+ for(const [point,label] of [[meta.point,'View recorded location'],[meta.reference,meta.referenceLabel||'View inferred reference']]){
+  if(!point)continue;
+  const a=document.createElement('a');
+  a.href='https://www.openstreetmap.org/?mlat='+encodeURIComponent(point.y)+'&mlon='+encodeURIComponent(point.x)+'#map=18/'+encodeURIComponent(point.y)+'/'+encodeURIComponent(point.x);
+  a.target='_blank';a.rel='noopener noreferrer';a.textContent=label;
+  const line=document.createElement('div');line.append(a);cell.append(line);
+ }
+}
+
 function inspect(csv,today){
  const [rawHead,...lines]=CanalReport.csvRows(csv.replace(/^\uFEFF/,''));
  if(!rawHead)throw Error('Empty source CSV');
@@ -16,7 +102,7 @@ function inspect(csv,today){
  const params=CanalReport.params, issues=[], rows=[], exact=new Map(), times=new Map(), ids=new Map(), names=new Map();
  const present=params.map(p=>CanalReport.sourceColumns(head,p));
  const coverage=params.map((p,i)=>({name:p[0],available:present[i].length>0,recorded:0,valid:0}));
- const add=(r,severity,check,detail)=>issues.push({row:r.index,id:r.id,site:r.site||'(Missing site)',date:r.displayDate||r.date||'—',severity,check,detail});
+ const add=(r,severity,check,detail,gps)=>issues.push({row:r.index,id:r.id,site:r.site||'(Missing site)',date:r.displayDate||r.date||'—',severity,check,detail,...(gps?{gps}:{})});
  const group=(map,key,r)=>{if(!key)return;if(!map.has(key))map.set(key,[]);map.get(key).push(r);};
  for(const [i,line] of lines.entries()){
   const raw=Object.fromEntries(head.map((k,j)=>[k,String(line[j]??'').trim()]));
@@ -56,7 +142,8 @@ function inspect(csv,today){
  for(const g of exact.values())if(g.length>1)for(const r of g)add(r,'Warning','Identical sample content',`Matching source fields (excluding ObjectID) in records ${g.map(x=>x.index).join(', ')}; verify independent samples.`);
  for(const g of times.values())if(g.length>1)for(const r of g)add(r,'Warning','Same site/date/time',`Records ${g.map(x=>x.index).join(', ')} share a sample time; may be legitimate replicates.`);
  for(const g of names.values())if(new Set(g.map(r=>r.raw['Site Name'])).size>1)for(const r of g)add(r,'Advisory','Site naming variation','Source spellings: '+[...new Set(g.map(x=>x.raw['Site Name']))].join(' / '));
- return {rows,issues,coverage,missingColumns:params.filter((p,i)=>!present[i].length).map(p=>p[0])};
+ const gps=inspectGPS(rows,head,add);
+ return {rows,issues,coverage,gps,missingColumns:params.filter((p,i)=>!present[i].length).map(p=>p[0])};
 }
 // Dashboard counts always use the unfiltered source, never the review's selected site or severity.
 function dashboardSummary(scan){
@@ -87,7 +174,7 @@ async function fetchScan(){
 }
 function applySummary(scan,ticket){
  if(ticket!==summaryId||!allowed())return;
- const {state,text}=dashboardSummary(scan);summaryStatus(state,text);
+ const {state,text}=dashboardSummary(scan);summaryStatus(state, text+(!scan.gps.available?' · GPS not checked (missing x/y columns)':''));
 }
 async function refreshSummary(){
  if(!allowed())return;
@@ -116,10 +203,10 @@ function render(){
   const section=document.createElement('details');section.open=true;section.className='quality-group';const title=document.createElement('summary');title.className='quality-'+severity.toLowerCase();title.textContent=`${severity} — ${items.length} findings (${new Set(items.map(i=>i.row)).size} records)`;section.append(title);
   for(const name of [...new Set(items.map(i=>i.check))].sort()){
    const group=items.filter(i=>i.check===name),detail=document.createElement('details');detail.className='quality-subgroup';const label=document.createElement('summary');label.textContent=`${name} — ${group.length} findings (${new Set(group.map(i=>i.row)).size} records)`;detail.append(label);
-   const wrap=document.createElement('div');wrap.className='table-wrap';const table=document.createElement('table'),thead=document.createElement('thead'),hr=document.createElement('tr');for(const v of ['Site','Sample date / time (UK)','Record ID / number','Details']){const th=document.createElement('th');th.textContent=v;hr.append(th);}thead.append(hr);table.append(thead);const tb=document.createElement('tbody');for(const i of group){const tr=document.createElement('tr');for(const v of [i.site,i.date,i.id||'Record '+i.row,i.detail]){const td=document.createElement('td');td.textContent=v;tr.append(td);}tb.append(tr);}table.append(tb);wrap.append(table);detail.append(wrap);section.append(detail);
+   const wrap=document.createElement('div');wrap.className='table-wrap';const table=document.createElement('table'),thead=document.createElement('thead'),hr=document.createElement('tr');for(const v of ['Site','Sample date / time (UK)','Record ID / number','Details']){const th=document.createElement('th');th.textContent=v;hr.append(th);}thead.append(hr);table.append(thead);const tb=document.createElement('tbody');for(const i of group){const tr=document.createElement('tr');for(const [j,v] of [i.site,i.date,i.id||'Record '+i.row,i.detail].entries()){const td=document.createElement('td');td.textContent=v;if(j===3)gpsLinks(td,i.gps);tr.append(td);}tb.append(tr);}table.append(tb);wrap.append(table);detail.append(wrap);section.append(detail);
   }body.append(section);
  }
- $('quality-status').textContent=(recordFilter==='clean'?`${values.clean} records without flags.`:`${visible.length} findings shown.`)+' Scope: '+(site||'All sites')+'. Counts above reflect this scope, all severities. '+(result.missingColumns.length?'Not currently collected (no source column): '+result.missingColumns.join(', ')+'.':'All report parameter columns recognised.');
+ $('quality-status').textContent=(recordFilter==='clean'?`${values.clean} records without flags.`:`${visible.length} findings shown.`)+' Scope: '+(site||'All sites')+'. Counts above reflect this scope, all severities. '+(result.missingColumns.length?'Not currently collected (no source column): '+result.missingColumns.join(', ')+'.':'All report parameter columns recognised.')+(result.gps.available?' GPS: '+rows.filter(r=>r.gps).length+' of '+rows.length+' records have usable coordinates; site discrepancy screening uses a '+GPS_RADIUS+' m threshold.':' GPS checks unavailable: source requires x (longitude) and y (latitude) columns.');
 }
 async function load(){
  if(!allowed())return;
