@@ -6,67 +6,31 @@
 <title>Sampling site word cloud | Canal Watch</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;color:#19382a;background:#f2f6f3;font:16px system-ui,sans-serif}
-main{max-width:1100px;margin:auto;padding:clamp(12px,3vw,24px)}
-h1{font-size:clamp(24px,4vw,32px);margin:0 0 8px}
-p{line-height:1.5;margin:10px 0}
+body{margin:0;color:#19382a;background:#fff;font:16px system-ui,sans-serif}
+main{max-width:1100px;margin:auto;padding:clamp(8px,2vw,16px)}
+p{line-height:1.45;margin:8px 0}
 a{color:#246348}
-.public-panel{background:white;border:1px solid #ccd9d0;border-radius:12px;padding:clamp(12px,2vw,20px)}
-.controls{display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin:16px 0}
-label{display:flex;flex-direction:column;gap:5px;min-width:0}
-.site-choice{flex:1 1 240px}
-input,select,button{font:inherit;padding:9px 12px;border:1px solid #9ab3a3;border-radius:7px;max-width:100%;min-width:0}
-button{background:#246348;color:white;cursor:pointer}
-button:disabled{opacity:.5;cursor:default}
-summary{cursor:pointer;font-weight:650;color:#246348}
-#date-panel{padding:10px 0}
-.date-fields{display:flex;flex-wrap:wrap;gap:10px;align-items:end;padding:12px 0 0}
-.caption{font-size:14px;color:#53675b}
-#site-word-cloud-scope{font-weight:600}
+.caption{font-size:13px;color:#53675b}
+#site-word-cloud-scope{font-size:14px;font-weight:600;text-align:center}
 #error{color:#963734}
 [hidden]{display:none!important}
-/* Scoped to the on-screen word cloud; no changes to report output. */
-#site-word-cloud-panel{margin:16px 0;border:1px solid #ccd9d0;border-radius:10px;padding:12px 16px}
-#site-word-cloud-panel summary{font-weight:650;cursor:pointer;color:#246348}
-#site-word-cloud-panel p{margin:10px 0}
-#site-word-cloud-panel .word-cloud-help{font-size:14px;color:#53675b}
 #site-word-cloud-figure{background:white;border:1px solid #dce5df;border-radius:8px;padding:12px;min-width:0}
 #site-word-cloud-detail{min-height:2.7em;padding:8px 10px;background:#edf4ef;border-radius:6px;text-align:center;font-size:14px;color:#19382a;overflow-wrap:anywhere;margin-top:0}
 #site-word-cloud{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;align-content:center;gap:4px 12px;min-width:0;max-width:850px;margin:0 auto;padding:10px 2px;font-size:clamp(12px,2.1vw,16px)}
-#site-word-cloud .site-word-cloud-word{color:var(--word-colour);background:transparent;border:0;border-radius:4px;padding:2px 3px;font-size:calc(var(--word-size) * 1em);font-weight:800;line-height:1.08;letter-spacing:-0.025em;max-width:100%;min-width:0;overflow-wrap:anywhere;white-space:normal;cursor:pointer}
+#site-word-cloud .site-word-cloud-word{font:inherit;color:var(--word-colour);background:transparent;border:0;border-radius:4px;padding:2px 3px;font-size:calc(var(--word-size) * 1em);font-weight:800;line-height:1.08;letter-spacing:-0.025em;max-width:100%;min-width:0;overflow-wrap:anywhere;white-space:normal;cursor:pointer}
 #site-word-cloud .site-word-cloud-word:hover,#site-word-cloud .site-word-cloud-word:focus-visible{background:#edf4ef;outline:2px solid #246348;outline-offset:1px}
-@media print{#site-word-cloud-panel{display:none!important}}
-
 </style>
 </head>
 <body>
-<main>
-<h1>Sampling site word cloud</h1>
-<p>Explore how often individual words appear in the names of water-quality sampling sites.</p>
-<div class="public-panel" id="site-word-cloud-panel">
- <div class="controls">
-  <label class="site-choice">Sampling site <select id="public-site" disabled><option value="">All sites</option></select></label>
-  <button type="button" id="reload">Refresh data</button>
- </div>
- <details id="date-panel"><summary>Sample date range (optional)</summary>
-  <div class="date-fields">
-   <label>From <input type="date" id="from" disabled></label>
-   <label>To <input type="date" id="to" disabled></label>
-   <button type="button" id="clear" disabled>All dates</button>
-  </div>
-  <p class="caption">Dates apply only while this section is open.</p>
- </details>
+<main aria-label="Sampling site word cloud">
  <p id="error" role="alert" hidden></p>
  <p id="site-word-cloud-scope" role="status">Loading sample records…</p>
- <p class="word-cloud-help">Larger words occur more often in the selected records. Hover, tap or use the keyboard to see a word’s count and percentage.</p>
  <div id="site-word-cloud-figure">
-  <p id="site-word-cloud-detail" aria-live="polite">Select a word to see its count.</p>
+  <p id="site-word-cloud-detail" aria-live="polite">Hover or tap a word to see its count.</p>
   <div id="site-word-cloud" aria-label="Site name word frequencies"></div>
  </div>
- <p class="caption">Percentages show the share of selected sample records containing each word. This chart represents sampling frequency, not water quality or pollution levels.</p>
-</div>
-<p class="caption">Source: <a href="https://www.freshwaterwatch.org/pages/greener-canalside-water-quality-project" target="_blank" rel="noopener noreferrer">Greener Canalside Water Quality Project (FreshWater Watch)</a>.</p>
-<p><a href="https://www.queensparktrust.org/what-we-do/canal-watch" target="_top">Return to Canal Watch</a></p>
+ <p class="caption">Word size shows sampling frequency, not water quality. Percentages show the share of sample records containing each word.</p>
+ <p class="caption">Source: <a href="https://www.freshwaterwatch.org/pages/greener-canalside-water-quality-project" target="_blank" rel="noopener noreferrer">Greener Canalside Water Quality Project (FreshWater Watch)</a>.</p>
 </main>
 <script>
 'use strict';
@@ -87,12 +51,12 @@ function validDateKey(key){const d=String(key||'').slice(0,10);if(!/^\d{4}-\d{2}
 function filterPeriod(rows,from='',to=''){if(!from&&!to)return rows.slice();if(from&&to&&from>to)return [];return rows.filter(r=>{const d=validDateKey(r.key);return d&&(!from||d>=from)&&(!to||d<=to);});}
 return {parse:s=>parse(s).map(({site,key})=>({site,key})),sitesFor,filterPeriod,validDateKey};
 })();
-/* Canal Watch – sampling site word cloud. Uses the public sample selection. */
+/* Canal Watch – sampling site word cloud. Uses all published sample records. */
 'use strict';
 window.CanalWordCloud=(()=>{
  const palette=['#126f48','#742269','#087c95','#a13f13','#656600','#263c37','#3c6794','#566065'];
  const byId=id=>document.getElementById(id);
- const emptyDetail='Select a word to see its count.';
+ const emptyDetail='Hover, tap or focus a word to see its count and percentage.';
  function frequencies(rows){
   const words=new Map();
   for(const row of rows){
@@ -118,7 +82,7 @@ window.CanalWordCloud=(()=>{
   const words=frequencies(rows),n=rows.length;
   byId('site-word-cloud-scope').textContent=scope+' · '+n+' sample record'+(n===1?'':'s')+' · '+words.length+' distinct word'+(words.length===1?'':'s');
   cloud.replaceChildren();
-  detail.textContent=words.length?emptyDetail:'No site names to display for this selection.';
+  detail.textContent=words.length?emptyDetail:'No site names to display.';
   if(!words.length)return;
   const max=words[0].count;
   // Interleave the most and least frequent words for a balanced, naturally wrapping cloud.
@@ -148,49 +112,20 @@ window.CanalWordCloud=(()=>{
  return {frequencies,render,clear};
 })();
 
-(()=>{
-const $=id=>document.getElementById(id);
-let records=[],ready=false,request=0;
-function setControls(enabled){for(const id of ['public-site','from','to','clear'])$(id).disabled=!enabled;}
-function render(){
- if(!ready)return;
- const active=$('date-panel').open,from=active?$('from').value:'',to=active?$('to').value:'';
- if(active&&(!$('from').validity.valid||!$('to').validity.valid||(from&&to&&from>to))){
-  CanalWordCloud.render([],'Invalid date range');
-  $('site-word-cloud-scope').textContent='Enter a valid date range: From must not be after To.';
-  return;
- }
- const scoped=records.filter(r=>!$('public-site').value||r.site===$('public-site').value);
- const selected=PublicSamples.filterPeriod(scoped,from,to),uk=d=>d.split('-').reverse().join('/');
- const period=from&&to?uk(from)+' – '+uk(to):from?'From '+uk(from):to?'Up to '+uk(to):'All available dates';
- CanalWordCloud.render(selected,($('public-site').value||'All sites')+' · '+period);
-}
-async function load(){
- const ticket=++request,site=$('public-site').value;
- ready=false;setControls(false);$('reload').disabled=true;$('error').hidden=true;CanalWordCloud.clear();
+(async()=>{
+ const $=id=>document.getElementById(id);
  try{
   const response=await fetch('./freshwater.csv',{cache:'no-store'});
   if(!response.ok)throw new Error('CSV HTTP '+response.status);
-  const loaded=PublicSamples.parse(await response.text());
-  if(ticket!==request)return;
-  records=loaded;
-  $('public-site').replaceChildren(new Option('All sites',''),...PublicSamples.sitesFor(records).map(name=>new Option(name,name)));
-  if(site&&PublicSamples.sitesFor(records).includes(site))$('public-site').value=site;
-  ready=true;setControls(true);render();
+  const records=PublicSamples.parse(await response.text());
+  CanalWordCloud.render(records,'All sites · All dates');
  }catch(error){
-  if(ticket!==request)return;
-  records=[];$('site-word-cloud-scope').textContent='Sample records unavailable.';
+  CanalWordCloud.clear();
+  $('site-word-cloud-scope').textContent='Sample records unavailable.';
   $('site-word-cloud-detail').textContent='No data loaded.';
-  $('error').textContent='Unable to load the published water-quality data. Please try Refresh data.';
+  $('error').textContent='Unable to load the published water-quality data. Please reload this page to try again.';
   $('error').hidden=false;
- }finally{if(ticket===request)$('reload').disabled=false;}
-}
-$('public-site').addEventListener('change',render);
-$('date-panel').addEventListener('toggle',render);
-for(const id of ['from','to'])$(id).addEventListener('input',render);
-$('clear').addEventListener('click',()=>{$('from').value=$('to').value='';render();});
-$('reload').addEventListener('click',load);
-load();
+ }
 })();
 </script>
 </body>
