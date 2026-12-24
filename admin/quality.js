@@ -83,13 +83,18 @@ function inspectGPS(rows,head,add){
  return {available,references};
 }
 function gpsLinks(cell,meta){
- if(!meta)return;
- for(const [point,label] of [[meta.point,'View recorded location'],[meta.reference,meta.referenceLabel||'View inferred reference']]){
-  if(!point)continue;
+ const link=(href,label)=>{
   const a=document.createElement('a');
-  a.href='https://www.openstreetmap.org/?mlat='+encodeURIComponent(point.y)+'&mlon='+encodeURIComponent(point.x)+'#map=18/'+encodeURIComponent(point.y)+'/'+encodeURIComponent(point.x);
-  a.target='_blank';a.rel='noopener noreferrer';a.textContent=label;
+  a.href=href;a.target='_blank';a.rel='noopener noreferrer';a.textContent=label;
   const line=document.createElement('div');line.append(a);cell.append(line);
+ };
+ // Open the source website separately so the review remains in place.
+ link('https://www.freshwaterwatch.org/','Open FreshWater Watch');
+ // Retain the inferred (or possible swapped) reference map. If there is no
+ // reference, keep the recorded-location map when valid coordinates exist.
+ const point=meta?.reference||meta?.point;
+ if(point){
+  link('https://www.openstreetmap.org/?mlat='+encodeURIComponent(point.y)+'&mlon='+encodeURIComponent(point.x)+'#map=18/'+encodeURIComponent(point.y)+'/'+encodeURIComponent(point.x),meta.reference?(meta.referenceLabel||'View inferred reference'):'View recorded location');
  }
 }
 
@@ -203,7 +208,7 @@ function render(){
   const section=document.createElement('details');section.open=true;section.className='quality-group';const title=document.createElement('summary');title.className='quality-'+severity.toLowerCase();title.textContent=`${severity} — ${items.length} findings (${new Set(items.map(i=>i.row)).size} records)`;section.append(title);
   for(const name of [...new Set(items.map(i=>i.check))].sort()){
    const group=items.filter(i=>i.check===name),detail=document.createElement('details');detail.className='quality-subgroup';const label=document.createElement('summary');label.textContent=`${name} — ${group.length} findings (${new Set(group.map(i=>i.row)).size} records)`;detail.append(label);
-   const wrap=document.createElement('div');wrap.className='table-wrap';const table=document.createElement('table'),thead=document.createElement('thead'),hr=document.createElement('tr');for(const v of ['Site','Sample date / time (UK)','Record ID / number','Details']){const th=document.createElement('th');th.textContent=v;hr.append(th);}thead.append(hr);table.append(thead);const tb=document.createElement('tbody');for(const i of group){const tr=document.createElement('tr');for(const [j,v] of [i.site,i.date,i.id||'Record '+i.row,i.detail].entries()){const td=document.createElement('td');td.textContent=v;if(j===3)gpsLinks(td,i.gps);tr.append(td);}tb.append(tr);}table.append(tb);wrap.append(table);detail.append(wrap);section.append(detail);
+   const wrap=document.createElement('div');wrap.className='table-wrap';const table=document.createElement('table'),thead=document.createElement('thead'),hr=document.createElement('tr');for(const v of ['Site','Sample date / time (UK)','Record ID / number','Details']){const th=document.createElement('th');th.textContent=v;hr.append(th);}thead.append(hr);table.append(thead);const tb=document.createElement('tbody');for(const i of group){const tr=document.createElement('tr');for(const [j,v] of [i.site,i.date,i.id||'Record '+i.row,i.detail].entries()){const td=document.createElement('td');td.textContent=v;if(j===3&&i.check.startsWith('GPS '))gpsLinks(td,i.gps);tr.append(td);}tb.append(tr);}table.append(tb);wrap.append(table);detail.append(wrap);section.append(detail);
   }body.append(section);
  }
  $('quality-status').textContent=(recordFilter==='clean'?`${values.clean} records without flags.`:`${visible.length} findings shown.`)+' Scope: '+(site||'All sites')+'. Counts above reflect this scope, all severities. '+(result.missingColumns.length?'Not currently collected (no source column): '+result.missingColumns.join(', ')+'.':'All report parameter columns recognised.')+(result.gps.available?' GPS: '+rows.filter(r=>r.gps).length+' of '+rows.length+' records have usable coordinates; site discrepancy screening uses a '+GPS_RADIUS+' m threshold.':' GPS checks unavailable: source requires x (longitude) and y (latitude) columns.');
