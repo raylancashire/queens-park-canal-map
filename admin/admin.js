@@ -16,7 +16,7 @@ let adminRole=null, adminRequest=0, editingAdmin=null, editBusy=false;
 function syncAdminTile(){ $('admin-management-tile').hidden=adminRole!=='super_admin'; }
 let generation=0,allowed=false,records=[],activeUser=null,checkingUser=null;
 let generatedReport=null,pdfBusy=false,pdfRevision=0;
-function lock(){clearOrganisations();adminRole=null;syncAdminTile();clearAdminList();showAdminModule('home');activeUser=null;checkingUser=null;allowed=false;CanalQuality.resetSummary();records=[];generatedReport=null;++pdfRevision;$('pdf-output-panel').open=false;$('pdf-output-options').querySelector('[value="separate"]').checked=true;$('dashboard').hidden=true;$('report').replaceChildren();$('site').replaceChildren(new Option('All sites',''));for(const id of ['generate','csv','pdf','pdf-download','archive-save'])$(id).disabled=true;}
+function lock(){clearOrganisations();adminRole=null;syncAdminTile();clearAdminList();showAdminModule('home');activeUser=null;checkingUser=null;allowed=false;CanalQuality.resetSummary();records=[];window.CanalWordCloud?.clear();$('site-word-cloud-panel').open=false;generatedReport=null;++pdfRevision;$('pdf-output-panel').open=false;$('pdf-output-options').querySelector('[value="separate"]').checked=true;$('dashboard').hidden=true;$('report').replaceChildren();$('site').replaceChildren(new Option('All sites',''));for(const id of ['generate','csv','pdf','pdf-download','archive-save'])$(id).disabled=true;}
 async function check(){if(recovering)return;const ticket=++generation;lock();$('login').hidden=true;$('logout').hidden=true;$('status').textContent='Checking access…';try{const {data,error}=await client.auth.getUser();if(ticket!==generation)return;if(error||!data.user){$('login').hidden=false;$('status').textContent='Sign in with your authorised email address.';return;}$('logout').hidden=false;const result=await client.from('canal_watch_admins').select('display_name,active,role').eq('user_id',data.user.id).eq('active',true).maybeSingle();if(ticket!==generation)return;if(result.error)throw result.error;if(!result.data){$('status').textContent='This account is not authorised for Canal Watch administration.';return;}adminRole=result.data.role;syncAdminTile();allowed=true;$('dashboard').hidden=false;CanalQuality.refreshSummary();$('status').textContent='Signed in: '+result.data.display_name;const response=await fetch('../freshwater.csv',{cache:'no-store'});if(!response.ok)throw Error('CSV HTTP '+response.status);const loaded=CanalReport.parse(await response.text());if(ticket!==generation||!allowed)return;records=loaded;activeUser=data.user.id;for(const site of CanalReport.sitesFor(records))$('site').add(new Option(site,site));await loadOrganisations(ticket);if(ticket!==generation||!allowed)return;restoreSettings();resetReport();}catch(e){if(ticket===generation)$('status').textContent='Unable to complete setup: '+e.message;}}
 $('login').addEventListener('submit',async e=>{e.preventDefault();const button=e.target.querySelector('button');button.disabled=true;try{const {error}=await client.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)$('status').textContent=error.message;else{$('password').value='';await check();}}catch(e){$('status').textContent=e.message;}finally{button.disabled=false;}});
 $('reset').onclick=async()=>{if(!$('email').reportValidity())return;const button=$('reset');button.disabled=true;try{const {error}=await client.auth.resetPasswordForEmail($('email').value.trim(),{redirectTo:'https://raylancashire.github.io/queens-park-canal-map/admin/'});$('status').textContent=error?error.message:'If eligible, check your email for the password setup link.';}catch(e){$('status').textContent=e.message;}finally{button.disabled=false;}};
@@ -80,7 +80,7 @@ function showAdminModule(name){
  for(const id of valid)$('admin-'+id).hidden=id!==name;
  $('admin-back').hidden=name==='home';
  if(name==='administrators')loadAdminList();else clearAdminList();
- if(name==='reports'&&activeUser)loadOrganisations(generation);
+ if(name==='reports'&&activeUser){loadOrganisations(generation);refreshWordCloud();}
  if(name==='inventory')CanalInventory.load();else CanalInventory.clear();
  if(name==='quality')CanalQuality.load();else CanalQuality.clear();
  if(name==='archive'){CanalArchive.load();CanalMonthly.load();}else {CanalArchive.clear();CanalMonthly.clear();}
@@ -272,7 +272,15 @@ function selected(){const {from,to}=period();return periodValid()?CanalReport.fi
 function periodLabel(){const {from,to}=period(),uk=d=>d.split('-').reverse().join('/');return !from&&!to?'All available dates':from&&to?uk(from)+' – '+uk(to):from?'From '+uk(from):'Up to '+uk(to);}
 function updateCount(){if(!periodValid()){$('report-status').textContent='Enter a valid date range: From must not be after To.';return;}const rows=selected(),n=rows.length,sites=CanalReport.sitesFor(rows).length;const samples=n+' test sample'+(n===1?'':'s');$('report-status').textContent=$('site').value?samples+' at '+$('site').value:sites+' sampling site'+(sites===1?'':'s')+' · '+samples;const {from,to}=period();if(from||to){const undated=siteRecords().filter(r=>!CanalReport.validDateKey(r.key)).length;$('report-status').textContent+=' · '+periodLabel()+(undated?' · '+undated+' record(s) without a valid date excluded':'');}}
 function recipient(){const v=$('agency').value;return v==='ea'?'Environment Agency':v==='other'?$('custom-agency').value.trim():(orgs.find(r=>r.id===v)?.name||'');}
-function resetReport(){generatedReport=null;++pdfRevision;syncPDFControls();saveSettings();$('report').replaceChildren();$('pdf').disabled=$('pdf-download').disabled=$('csv').disabled=true;$('generate').textContent='Generate report';$('generate').disabled=!allowed||!selected().length||!recipient();updateCount();}
+function refreshWordCloud(){
+ if(!$('site-word-cloud-panel').open||$('admin-reports').hidden||!window.CanalWordCloud)return;
+ if(!allowed||!activeUser){window.CanalWordCloud.clear();return;}
+ if(!periodValid()){window.CanalWordCloud.render([], 'Enter a valid date range: From must not be after To.');return;}
+ const rows=selected(),scope=($('site').value||'All sites')+' · '+periodLabel();
+ window.CanalWordCloud.render(rows,scope);
+}
+$('site-word-cloud-panel').addEventListener('toggle',refreshWordCloud);
+function resetReport(){generatedReport=null;++pdfRevision;syncPDFControls();saveSettings();$('report').replaceChildren();$('pdf').disabled=$('pdf-download').disabled=$('csv').disabled=true;$('generate').textContent='Generate report';$('generate').disabled=!allowed||!selected().length||!recipient();updateCount();refreshWordCloud();}
 CanalCharts.setup($('chart-metrics'),resetReport);
 for(const [id,checked] of [['chart-all',true],['chart-clear',false]])$(id).onclick=()=>{document.querySelectorAll('[name="chart-metric"]').forEach(e=>e.checked=checked);resetReport();};
 $('site').onchange=resetReport;

@@ -1,0 +1,11 @@
+/* Scoped to the on-screen word cloud; no changes to report output. */
+#site-word-cloud-panel{margin:16px 0;border:1px solid #ccd9d0;border-radius:10px;padding:12px 16px}
+#site-word-cloud-panel summary{font-weight:650;cursor:pointer;color:#246348}
+#site-word-cloud-panel p{margin:10px 0}
+#site-word-cloud-panel .word-cloud-help{font-size:14px;color:#53675b}
+#site-word-cloud-figure{background:white;border:1px solid #dce5df;border-radius:8px;padding:12px;min-width:0}
+#site-word-cloud-detail{min-height:2.7em;padding:8px 10px;background:#edf4ef;border-radius:6px;text-align:center;font-size:14px;color:#19382a;overflow-wrap:anywhere;margin-top:0}
+#site-word-cloud{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;align-content:center;gap:4px 12px;min-width:0;max-width:850px;margin:0 auto;padding:10px 2px;font-size:clamp(12px,2.1vw,16px)}
+#site-word-cloud .site-word-cloud-word{color:var(--word-colour);background:transparent;border:0;border-radius:4px;padding:2px 3px;font-size:calc(var(--word-size) * 1em);font-weight:800;line-height:1.08;letter-spacing:-0.025em;max-width:100%;min-width:0;overflow-wrap:anywhere;white-space:normal;cursor:pointer}
+#site-word-cloud .site-word-cloud-word:hover,#site-word-cloud .site-word-cloud-word:focus-visible{background:#edf4ef;outline:2px solid #246348;outline-offset:1px}
+@media print{#site-word-cloud-panel{display:none!important}}
