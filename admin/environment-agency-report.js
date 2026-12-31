@@ -149,7 +149,16 @@ function table(parent,headers,rows){
  const count=columns.flat().length, graded=columns.some(c=>c.length===2);
  const wrap=el('div',undefined,parent);wrap.className='table-wrap'+(graded?' assessment-table'+(count>=8?' assessment-table-wide':''):'');
  const t=el('table',undefined,wrap),h=el('tr',undefined,el('thead',undefined,t));
- columns.flat().forEach(x=>el('th',x,h));
+ // Explicit, balanced two-line headings keep the eight-column DO table
+ // readable in the browser and in the PDF (without breaking words).
+ const oxygenHeadings={
+  'Recorded result':'Recorded\nresult',
+  'Water temperature (°C)':'Water temp.\n(°C)',
+  'Oxygen saturation (%, calculated)':'O₂ saturation\n(%, calculated)',
+  'Saturation assessment':'Saturation\nassessment',
+  'Change / direction':'Change /\ndirection'
+ };
+ columns.flat().forEach(x=>el('th',count===8&&graded?(oxygenHeadings[x]||x):x,h));
  const body=el('tbody',undefined,t);
  rows.forEach(r=>{
   const tr=el('tr',undefined,body);
