@@ -14,10 +14,10 @@ async function create(root){
  const siteHeadings=[];
  let measurementId=0;
  function cellText(c){
-  const result=c.querySelector('.result-value'),grade=c.querySelector('.result-grade');
-  if(result&&grade){
+  const grade=c.querySelector('.result-grade');
+  if(grade){
    const colours={excellent:'#006400',good:'#17643c',fair:'#785b00',poor:'#98410f','very-poor':'#a32626',neutral:'#536259'};
-   return [{text:result.textContent},{text:'\n'+grade.textContent,bold:true,color:colours[grade.dataset.grade]||'#536259'}];
+   return [{text:grade.textContent,bold:true,color:colours[grade.dataset.grade]||'#536259'}];
   }
   return c.textContent.replace(/^↑ Higher$/,'Higher').replace(/^↓ Lower$/,'Lower');
  }
@@ -32,7 +32,11 @@ async function create(root){
    // full UK date range a fixed width and distribute comparison values evenly.
    const monthlyPeriods=headers.join('|')==='Period|Date range|Sample records|Sites sampled';
    const monthlyMetrics=headers.join('|')==='Parameter|Reporting month|Previous month|Same month last year';
-   const widths=monthlyPeriods?[110,155,105,'*']:monthlyMetrics?[130,'*','*','*']:n===6?[58,39,'*',72,85,'*']:n===5&&headers[0]==='Sampling site'?['*',60,78,75,75]:n===5?['*',65,'*','*','*']:n===4&&headers[0]==='Sampling site'?['*',65,75,75]:n===4?[65,45,'*','*']:Array.from(headers,()=>'*');
+   const graded=headers.includes('Assessment');
+   // Keep the result and its assessment side by side, with space for longer
+   // grade descriptions in the eight-column dissolved oxygen table.
+   const gradedWidths=graded?(headers.includes('Saturation assessment')?[53,30,46,'*',45,49,'*',47]:headers[0]==='Parameter'?[108,48,67,64,'*',60]:headers[0]==='Dissolved O₂ summary'?[105,52,65,68,'*',64]:[65,45,85,'*',78]):null;
+   const widths=gradedWidths|| (monthlyPeriods?[110,155,105,'*']:monthlyMetrics?[130,'*','*','*']:n===6?[58,39,'*',72,85,'*']:n===5&&headers[0]==='Sampling site'?['*',60,78,75,75]:n===5?['*',65,'*','*','*']:n===4&&headers[0]==='Sampling site'?['*',65,75,75]:n===4?[65,45,'*','*']:Array.from(headers,()=>'*'));
    return {table:{headerRows:1,dontBreakRows:true,keepWithHeaderRows:1,widths,body:Array.from(t.rows,r=>Array.from(r.cells,(c,i)=>({...(monthlyPeriods&&i===1&&c.tagName!=='TH'?{noWrap:true}:{}),text:cellText(c), bold:c.tagName==='TH',fillColor:c.tagName==='TH'?'#eaf2ed':undefined,color:c.classList.contains('better')?'#17643c':c.classList.contains('worse')?'#a32626':'#222222'})))},layout:'lightHorizontalLines',margin:[0,0,0,8]};
   }
   return null;
