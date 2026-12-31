@@ -4,7 +4,7 @@ const CanalCharts=(()=>{
  const TEMP_INDEX=CanalReport.params.findIndex(p=>p[0]==='Temperature');
  const tempMetric={id:'temp',name:'Water temperature',unit:'°C',get:r=>CanalReport.value(r.values[TEMP_INDEX],CanalReport.params[TEMP_INDEX])};
  function setup(root,onChange){
-  for(const m of metrics()){const label=document.createElement('label'),input=document.createElement('input');input.type='checkbox';input.value=m.id;input.name='chart-metric';input.checked=['Nitrate','Phosphate','Turbidity'].includes(m.name);label.append(input,document.createTextNode(m.name));root.append(label);}
+  for(const m of metrics()){const label=document.createElement('label'),input=document.createElement('input');input.type='checkbox';input.value=m.id;input.name='chart-metric';input.checked=true;label.append(input,document.createTextNode(m.name));root.append(label);}
   root.closest('fieldset').addEventListener('change',onChange);
  }
  function options(){const enabled=document.getElementById('charts-enabled').checked;return {samples:true,comparison:enabled,trends:enabled,metrics:enabled?[...document.querySelectorAll('[name="chart-metric"]:checked')].map(e=>e.value):[]};}
