@@ -87,6 +87,95 @@ const CanalCharts=(()=>{
    });
   },height,width,true);
  }
- function render(root,rows,opt,contextRows=rows,knownSites=CanalReport.sitesFor(contextRows),focus=''){const single=root.dataset.reportScope==='single'||Boolean(focus)||CanalReport.sitesFor(rows).length===1;const sites=CanalReport.sitesFor(rows),ms=metrics().filter(m=>opt.metrics.includes(m.id));const first=root.querySelector('.site'),overview=document.createElement('div');if(opt.samples)coverage(overview,contextRows,knownSites,focus);if(opt.comparison&&!single&&sites.length>1)ms.forEach(m=>comparison(overview,m,rows,sites,focus));for(const child of [...overview.children])root.insertBefore(child,first);if(opt.trends){[...root.querySelectorAll('.site')].forEach(section=>{const site=section.querySelector('h3').textContent,rs=rows.filter(r=>r.site===site);if(opt.samples&&!single){const holder=document.createElement('div');coverage(holder,contextRows,knownSites,site);const firstMeasurement=section.querySelector('.measurement-section');for(const child of [...holder.children])section.insertBefore(child,firstMeasurement);}ms.forEach(m=>{const id=m.id==='sat'?String(CanalReport.params.findIndex(p=>p[0]==='Dissolved oxygen')):m.id;const block=section.querySelector('.measurement-section[data-metric="'+id+'"]');if(block)trend(block,m,rs);});});}}
+ // Month buckets use sample dates (not creation/upload dates), with the same
+ // filtered records as the report. A selected site's chart uses the common
+ // reporting window so months with no recorded sample are visible.
+ function monthlySeries(rows,contextRows=rows,range={}){
+  const dates=rows.map(r=>CanalReport.validDateKey(r.key)).filter(Boolean);
+  const contextDates=contextRows.map(r=>CanalReport.validDateKey(r.key)).filter(Boolean).sort();
+  const month=d=>{const [y,m]=d.slice(0,7).split('-').map(Number);return y*12+m-1;};
+  const start=CanalReport.validDateKey(range.from)||contextDates[0]||dates.sort()[0];
+  const end=CanalReport.validDateKey(range.to)||contextDates.at(-1)||dates.sort().at(-1);
+  if(!start||!end||start>end)return {points:[],undated:rows.length-dates.length};
+  const first=month(start),last=month(end),counts=new Map();
+  for(const d of dates){const k=month(d);if(k>=first&&k<=last)counts.set(k,(counts.get(k)||0)+1);}
+  let accumulated=0;const points=[];
+  for(let k=first;k<=last;k++){const year=Math.floor(k/12),m=k%12+1,count=counts.get(k)||0;accumulated+=count;points.push({year,month:m,count,accumulated});}
+  return {points,undated:rows.length-dates.length};
+ }
+ function monthlyTesting(parent,rows,contextRows,focus,range){
+  const {points,undated}=monthlySeries(rows,contextRows,range);
+  if(!points.length)return;
+  const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const monthLabel=p=>months[p.month-1]+' '+String(p.year).slice(-2);
+  const total=points.at(-1).accumulated,maxMonthly=Math.max(1,...points.map(p=>p.count));
+  const green='#246348',orange='#b75b10';
+  // Keep integer ticks on both axes, with independent scales and headroom.
+  const monthlyStep=Math.max(1,Math.ceil(maxMonthly/4));
+  const cumulativeStep=Math.max(1,Math.ceil(Math.max(1,total)/4));
+  const leftMax=monthlyStep*4,rightMax=cumulativeStep*4;
+  // Up to twelve months per panel maintains legibility on a 500-point PDF.
+  // Cumulative totals carry forward across panels, never restart.
+  for(let offset=0;offset<points.length;offset+=12){
+   const group=points.slice(offset,offset+12),segment=points.length>12?' ('+monthLabel(group[0])+' – '+monthLabel(group.at(-1))+')':'';
+   const title='Monthly water-testing surveys'+(focus?' – '+focus:'')+segment;
+   const caption='Green bars: sample records in each calendar month (left axis). Orange line: accumulated sample records within the reporting period (right axis). '+total+' dated records in total. '+(undated?undated+' undated or invalid-date record(s) omitted from this chart. ':'')+'Zero means no dated records, not necessarily no survey visit. Counts use sample dates, not upload dates.';
+   chart(parent,title,caption,(s,width)=>{
+    const left=46,right=width-46,top=53,bottom=235,slot=(right-left)/group.length,bw=Math.min(44,slot*.65);
+    const py=v=>bottom-v/leftMax*(bottom-top),cy=v=>bottom-v/rightMax*(bottom-top);
+    const px=i=>left+slot*(i+.5);
+    node(s,'rect',{x:left,y:10,width:15,height:9,fill:green});txt(s,left+21,18,'Monthly samples (left)',{fill:green,'font-size':10});
+    line(s,left,32,left+15,32,orange).setAttribute('stroke-width','2.5');dot(s,left+7.5,32,undefined,orange);txt(s,left+21,35,'Accumulated total (right)',{fill:orange,'font-size':10});
+    for(let t=0;t<=4;t++){const y=py(t*monthlyStep);line(s,left,y,right,y);txt(s,left-5,y+3,String(t*monthlyStep),{'text-anchor':'end',fill:green});txt(s,right+5,y+3,String(t*cumulativeStep),{'text-anchor':'start',fill:orange});}
+    line(s,left,top,left,bottom,green).setAttribute('stroke-width','1.2');line(s,right,top,right,bottom,orange).setAttribute('stroke-width','1.2');line(s,left,bottom,right,bottom,'#82988a');
+    group.forEach((p,i)=>{
+     const x=px(i),y=py(p.count);
+     const b=node(s,'rect',{x:x-bw/2,y,width:bw,height:bottom-y,fill:green,'data-month':p.year+'-'+String(p.month).padStart(2,'0'),'data-count':p.count});
+     node(b,'title',{},monthLabel(p)+': '+p.count+' sample record(s)');
+     // Label to the left of the line marker, on the bar where space permits.
+     const inside=bottom-y>=19;
+     txt(s,x-bw*.29,inside?y+13:y-5,String(p.count),{'text-anchor':'middle','font-size':10,'font-weight':'bold',fill:inside?'#ffffff':green});
+     txt(s,x,bottom+15,months[p.month-1],{'text-anchor':'middle','font-size':9});
+     txt(s,x,bottom+26,String(p.year).slice(-2),{'text-anchor':'middle','font-size':9});
+    });
+    // Draw line after bars, then labels. A white underlay helps the orange
+    // line remain distinguishable when it crosses a green column.
+    for(let i=1;i<group.length;i++){
+     const a=group[i-1],b=group[i];
+     line(s,px(i-1),cy(a.accumulated),px(i),cy(b.accumulated),'#ffffff').setAttribute('stroke-width','4.5');
+     line(s,px(i-1),cy(a.accumulated),px(i),cy(b.accumulated),orange).setAttribute('stroke-width','2.5');
+    }
+    group.forEach((p,i)=>{
+     const x=px(i),y=cy(p.accumulated),d=node(s,'circle',{cx:x,cy:y,r:4,fill:orange,stroke:'#ffffff','stroke-width':1.3,'data-total':p.accumulated});
+     node(d,'title',{},monthLabel(p)+': '+p.accumulated+' accumulated sample records');
+     const text=String(p.accumulated),anchor=i===group.length-1?'end':'start',lx=i===group.length-1?x-7:x+7;
+     const ly=y-7;
+     // White label backing remains readable against either bar or grid.
+     const tw=text.length*6.5+3;
+     node(s,'rect',{x:anchor==='end'?lx-tw+1:lx-1,y:ly-10,width:tw,height:12,rx:2,fill:'#ffffff'});
+     txt(s,lx,ly,text,{'text-anchor':anchor,'font-size':10,'font-weight':'bold',fill:orange});
+    });
+   },275,Math.max(520,92+group.length*42));
+  }
+ }
+ function render(root,rows,opt,contextRows=rows,knownSites=CanalReport.sitesFor(contextRows),focus='',range={}){
+  const single=root.dataset.reportScope==='single'||Boolean(focus)||CanalReport.sitesFor(rows).length===1;
+  const sites=CanalReport.sitesFor(rows),ms=metrics().filter(m=>opt.metrics.includes(m.id));
+  const first=root.querySelector('.site'),overview=document.createElement('div');
+  if(opt.samples){coverage(overview,contextRows,knownSites,focus);monthlyTesting(overview,rows,contextRows,focus||(single?sites[0]:''),range);}
+  if(opt.comparison&&!single&&sites.length>1)ms.forEach(m=>comparison(overview,m,rows,sites,focus));
+  for(const child of [...overview.children])root.insertBefore(child,first);
+  [...root.querySelectorAll('.site')].forEach(section=>{
+   const site=section.querySelector('h3').textContent,rs=rows.filter(r=>r.site===site);
+   if(opt.samples&&!single){
+    const holder=document.createElement('div');
+    if(opt.trends)coverage(holder,contextRows,knownSites,site);
+    monthlyTesting(holder,rs,contextRows,site,range);
+    const firstMeasurement=section.querySelector('.measurement-section');
+    for(const child of [...holder.children])section.insertBefore(child,firstMeasurement);
+   }
+   if(opt.trends)ms.forEach(m=>{const id=m.id==='sat'?String(CanalReport.params.findIndex(p=>p[0]==='Dissolved oxygen')):m.id;const block=section.querySelector('.measurement-section[data-metric="'+id+'"]');if(block)trend(block,m,rs);});
+  });
+ }
  return {setup,options,render};
 })();
